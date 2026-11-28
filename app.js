@@ -576,7 +576,7 @@ async function viewWardOf(uid) {
   const real = me; me = Object.assign({}, real, { stage_id: pr.stage_id }); let acts; try { acts = await loadMyActs(); } finally { me = real; }
   const [day, reads] = await Promise.all([loadDay(uid, today()), q('quran_reads', `select=*&member_id=eq.${uid}&read_date=eq.${today()}&order=created_at.asc`)]);
   const sts = acts.map(a => [a, actState(a, day)]), dn = sts.filter(x => x[1].done).length;
-  const row = ([a, st]) => `<li style="display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid ${st.done ? '#B7E1CE' : '#E2E8F0'};background:${st.done ? '#EAF6F0' : '#fff'};border-radius:12px;font-size:14px;font-weight:500;color:#0F172A"><span style="flex:1">${esc(a.title)}</span><span style="font-weight:500;color:${st.done ? '#0B7A5A' : '#b0524c'}">${st.done ? '✓' : '✗'}${st.val > 0 && !st.done ? ' ' + n2a(st.val) + '/' + n2a(st.total) : (st.typed || st.sleep) && st.val ? ' ' + n2a(st.val) : ''}</span></li>`;
+  const row = ([a, st]) => `<li style="display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid ${st.done ? '#B7E1CE' : '#E2E8F0'};background:${st.done ? '#EAF6F0' : '#fff'};border-radius:12px;font-size:14px;font-weight:500;color:#0F172A"><span style="flex:1">${esc(a.title)}</span><span style="font-weight:500;color:${st.done ? '#0B7A5A' : '#b0524c'}">${st.done ? '✓' : '–'}${st.val > 0 && !st.done ? ' ' + n2a(st.val) + '/' + n2a(st.total) : (st.typed || st.sleep) && st.val ? ' ' + n2a(st.val) : ''}</span></li>`;
   draw(wrapS(wardPicker() + `<div style="display:grid;gap:12px;margin-top:12px"><div><h1 style="margin:0;color:#0F172A">ورد ${esc(pr.full_name)}</h1><p style="margin:4px 0 0;font-size:14px;color:#334155">عرض فقط لليوم: ${n2a(dn)} من ${n2a(acts.length)} أوراد.</p></div><ul style="list-style:none;margin:0;padding:0;display:grid;gap:8px">${sts.map(row).join('') || '<li style="font-size:14px">لا توجد أوراد لمرحلته.</li>'}</ul>
 <section class="rounded-lg border border-background-300 bg-background-50 p-4"><h2 style="margin:0 0 8px;color:#0F172A">قراءة القرآن اليوم</h2>${reads.length ? `<ul style="list-style:none;margin:0;padding:0;display:grid;gap:8px">${reads.map(r => `<li style="padding:9px 12px;border:1px solid #E2E8F0;border-radius:12px;font-size:14px;font-weight:500;color:#0F172A;background:#fff">${esc(SURAH[r.surah - 1][0])} · من ${n2a(r.from_ayah)} إلى ${n2a(r.to_ayah)} · ${qPages(r)}</li>`).join('')}</ul>` : '<p style="margin:0;font-size:13px;color:#334155">لم يسجّل قراءة اليوم.</p>'}</section></div>`));
   bindPicker();
@@ -1065,12 +1065,12 @@ const RPCSS = `<style>
 .rv table.rp td:first-child,.rv table.rp th:first-child{position:sticky;right:0;z-index:3;min-width:84px;font-weight:500;background:#EAF6F0;color:#0F172A;border-left:2px solid #cfe0c9}
 .rv table.rp th:first-child{background:#095C44;color:#fff;z-index:4}
 .rv td.fr:first-child,.rv td.fr{background:#EAF6F0!important}
-.rv td.ok{color:#0B7A5A;font-weight:500}.rv td.no{color:#c0605a;background:#f8eceb!important;font-weight:500}.rv td.na{color:#cbd5c8}
-.rv td.pk{background:#f6e6e4!important}.rv td small{display:block;font-size:10px;color:#475569;font-weight:500}
+.rv td.ok{color:#0B7A5A;font-weight:500}.rv td.no{color:#94A3B8;background:transparent!important}.rv td.na{color:#cbd5c8}
+.rv td.pk{background:transparent!important}.rv td small{display:block;font-size:10px;color:#475569;font-weight:500}
 .rv tr.sm td{background:#EAF6F0!important;font-weight:500;color:#0F172A}
 </style>`;
-async function viewReports(st) {
-  st = st || window.__rp || { mode: 'member', member: '', days: 'm' }; window.__rp = st;
+async function viewReportsTbl(st) {
+  st = st || window.__rp || { mode: 'all', member: '', days: 'm', view: 'table' }; window.__rp = st;
   let [members, acts0, swRows] = await Promise.all([q('profiles', 'select=id,full_name,stage_id,role&status=eq.active&order=full_name'), q('wird_activities', 'select=*&is_active=eq.true&order=order_index.asc'), q('stage_wird', 'select=*&limit=2000')]);
   { const only = members.filter(m => m.role === 'member'); if (only.length) members = only; }
   const FR = 'وليمة الجمعة';
@@ -1108,7 +1108,7 @@ async function viewReports(st) {
     const isN = a.type === 'counter' && l && +l.counter_value, n = isN ? +l.counter_value : '';
     const mx = (ov(uid, a) || {}).max_val != null ? ov(uid, a).max_val : a.max_val, pk = mx != null && l && +l.counter_value > mx;
     if (a.type === 'counter' && mx != null && l && +l.counter_value > 0) { const g = +l.counter_value <= mx; return `<td class="${g ? 'ok' : 'no'} ${fr}" data-k="${g ? 'ok' : 'no'}" data-t="1" style="font-weight:500;color:${g ? '#0B7A5A' : '#b0524c'}">${n2a(+l.counter_value)}</td>`; }
-    return `<td class="${ok ? 'ok' : 'no'} ${pk ? 'pk' : ''} ${fr}" data-k="${ok ? 'ok' : 'no'}" data-n="${n}">${ok ? '✓' : '✗'}${n !== '' ? `<small>${n2a(n)}</small>` : ''}</td>`;
+    return `<td class="${ok ? 'ok' : 'no'} ${pk ? 'pk' : ''} ${fr}" data-k="${ok ? 'ok' : 'no'}" data-n="${n}">${ok ? '✓' : '–'}${n !== '' ? `<small>${n2a(n)}</small>` : ''}</td>`;
   };
   const stat = (uid, list) => list.map(a => {
     if (!enabled(uid, a)) return { dn: 0, du: 0, off: true };
@@ -1153,15 +1153,15 @@ async function viewReports(st) {
   const rank = fajr ? `<section class="panel"><b style="font-size:12.5px"><i class="ri-trophy-line"></i> ترتيب صلاة الفجر</b>${rk.map((x, i) => `<div class="rw" style="padding:8px 0;border-top:1px solid oklch(var(--background-200));margin-top:${i ? 0 : 8}px"><span style="font-size:12px"><b style="display:inline-block;width:22px;color:oklch(var(--primary-700))">${n2a(i + 1)}</b>${esc(x.n)}</span><span class="bd ${x.c ? '' : 'w'}">${n2a(x.c)} / ${n2a(x.u)}</span></div>`).join('')}</section>` : '';
   const who = st.mode === 'member' ? (members.find(m => m.id === st.member) || {}).full_name || '' : 'كل أعضاء الحلقة';
   window.__rpData = { who, title: 'متابعة شهر ' + hjTitle(tdy) + ' هـ', from: f, to: t };
-  $app.innerHTML = sheikhPage('/sheikh/reports', 'التقارير', `${RPCSS}<div class="rv"><section class="panel" style="margin-top:14px"><div class="pills" style="margin:0"><button class="pl ${st.mode === 'member' ? 'on' : ''}" data-m="member"><i class="ri-user-line"></i>عضو واحد</button>${st.mode === 'member' ? `<button class="pl ${dayMode ? 'on' : ''}" data-vw="day"><i class="ri-calendar-todo-line"></i>يوم بيوم</button><button class="pl ${!dayMode ? 'on' : ''}" data-vw="table"><i class="ri-table-line"></i>الجدول</button>` : ''}<button class="pl ${st.mode === 'group' ? 'on' : ''}" data-m="group"><i class="ri-group-line"></i>الحلقة كلها</button></div>${st.mode === 'member' ? `<select class="it" id="rm" style="margin-top:10px">${members.map(m => `<option value="${m.id}" ${m.id === st.member ? 'selected' : ''}>${esc(m.full_name)}</option>`).join('')}</select>` : ''}<select class="it" id="rd" style="margin-top:10px"><option value="m" ${st.days === 'm' ? 'selected' : ''}>الشهر الهجري الحالي (${esc(hjTitle(tdy))})</option>${[7, 14, 30].map(n => `<option value="${n}" ${st.days === n ? 'selected' : ''}>آخر ${n2a(n)} يومًا</option>`).join('')}</select><div class="rw" style="margin-top:12px;gap:8px"><button class="btn1" style="flex:1" id="xpdf"><i class="ri-file-pdf-2-line"></i>تصدير PDF</button><button class="btn1 sec" style="flex:1" id="xpng"><i class="ri-image-line"></i>تصدير صورة</button></div></section>
-${members.length ? `<div style="margin:14px 2px 4px;font-weight:500;font-size:12.5px">${esc(window.__rpData.title)} · ${esc(who)}</div>${dayHtml}${dayMode ? '' : `<div class="tw main">${tblMain || '<div class="em">لا توجد أوراد لهذه المرحلة.</div>'}</div>`}${(dayMode ? [] : SECS).map(x => `<section class="rsec" data-sec="${x.id}"><div style="margin:16px 2px 4px;font-weight:500;font-size:12.5px">${x.title}</div><div class="tw main ${x.id}">${x.html}</div></section>`).join('')}${pctBox}${rank}` : emptyBox('ri-file-chart-line', 'لا يوجد أعضاء مفعّلون', 'تظهر التقارير بعد تفعيل الأعضاء وتسجيلهم.')}</div>`, 'جدول تلقائي بعلامات ✓ و ✗ من التسجيلات الفعلية فقط. الخانة الفارغة = غير مستحقة أو لم يحن يومها أو ليست في مرحلة العضو.');
-  bindRefresh(() => viewReports(st));
-  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.mode = b.dataset.m; viewReports(st); });
-  const rm = document.getElementById('rm'); if (rm) rm.onchange = e => { st.member = e.target.value; viewReports(st); };
-  document.getElementById('rd').onchange = e => { st.days = e.target.value === 'm' ? 'm' : +e.target.value; viewReports(st); };
-  document.querySelectorAll('[data-vw]').forEach(b => b.onclick = () => { st.view = b.dataset.vw; viewReports(st); });
-  document.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { st.day = b.dataset.dy; viewReports(st); });
-  const needT = async fn => { if (dayMode) { st.view = 'table'; await viewReports(st); } fn(); };
+  tblOut(tblIn('/sheikh/reports', 'التقارير', `${RPCSS}<div class="rv"><section class="panel" style="margin-top:14px"><div class="pills" style="margin:0"><button class="pl ${st.mode === 'member' ? 'on' : ''}" data-m="member"><i class="ri-user-line"></i>عضو واحد</button>${st.mode === 'member' ? `<button class="pl ${dayMode ? 'on' : ''}" data-vw="day"><i class="ri-calendar-todo-line"></i>يوم بيوم</button><button class="pl ${!dayMode ? 'on' : ''}" data-vw="table"><i class="ri-table-line"></i>الجدول</button>` : ''}<button class="pl ${st.mode === 'group' ? 'on' : ''}" data-m="group"><i class="ri-group-line"></i>الحلقة كلها</button></div>${st.mode === 'member' ? `<select class="it" id="rm" style="margin-top:10px">${members.map(m => `<option value="${m.id}" ${m.id === st.member ? 'selected' : ''}>${esc(m.full_name)}</option>`).join('')}</select>` : ''}<select class="it" id="rd" style="margin-top:10px"><option value="m" ${st.days === 'm' ? 'selected' : ''}>الشهر الهجري الحالي (${esc(hjTitle(tdy))})</option>${[7, 14, 30].map(n => `<option value="${n}" ${st.days === n ? 'selected' : ''}>آخر ${n2a(n)} يومًا</option>`).join('')}</select><div class="rw" style="margin-top:12px;gap:8px"><button class="btn1" style="flex:1" id="xpdf"><i class="ri-file-pdf-2-line"></i>تصدير PDF</button><button class="btn1 sec" style="flex:1" id="xpng"><i class="ri-image-line"></i>تصدير صورة</button></div></section>
+${members.length ? `<div style="margin:14px 2px 4px;font-weight:500;font-size:12.5px">${esc(window.__rpData.title)} · ${esc(who)}</div>${dayHtml}${dayMode ? '' : `<div class="tw main">${tblMain || '<div class="em">لا توجد أوراد لهذه المرحلة.</div>'}</div>`}${(dayMode ? [] : SECS).map(x => `<section class="rsec" data-sec="${x.id}"><div style="margin:16px 2px 4px;font-weight:500;font-size:12.5px">${x.title}</div><div class="tw main ${x.id}">${x.html}</div></section>`).join('')}${pctBox}${rank}` : emptyBox('ri-file-chart-line', 'لا يوجد أعضاء مفعّلون', 'تظهر التقارير بعد تفعيل الأعضاء وتسجيلهم.')}</div>`, 'جدول تلقائي بعلامات ✓ و – من التسجيلات الفعلية فقط. الخانة الفارغة = غير مستحقة أو لم يحن يومها أو ليست في مرحلة العضو.'));
+  bindRefresh(() => viewReportsTbl(st));
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.mode = b.dataset.m; viewReportsTbl(st); });
+  const rm = document.getElementById('rm'); if (rm) rm.onchange = e => { st.member = e.target.value; viewReportsTbl(st); };
+  document.getElementById('rd').onchange = e => { st.days = e.target.value === 'm' ? 'm' : +e.target.value; viewReportsTbl(st); };
+  document.querySelectorAll('[data-vw]').forEach(b => b.onclick = () => { st.view = b.dataset.vw; viewReportsTbl(st); });
+  document.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { st.day = b.dataset.dy; viewReportsTbl(st); });
+  const needT = async fn => { if (dayMode) { st.view = 'table'; await viewReportsTbl(st); } fn(); };
   document.getElementById('xpdf').onclick = () => needT(exportPdf);
   document.getElementById('xpng').onclick = () => needT(exportPng);
 }
@@ -1621,8 +1621,9 @@ viewReports = async function () {
     const qset = new Set(acts.filter(a => a.type === 'quran').map(a => a.id));
     const cnt = (m, d) => logs.filter(x => x.member_id === m.id && x.log_date === d && (x.completed || (+x.counter_value || 0) > 0) && !qset.has(x.activity_id)).length + parts.filter(x => x.member_id === m.id && x.log_date === d).length;
     const html = `<section><h2>٤. سجل الورد اليومي</h2><p class="sub">عدد ما سجّله كل عضو في كل يوم، آخر ٧ أيام</p><div class="dl">${ms.map(m => `<div class="m"><b>${esc(m.full_name)}</b><div class="g">${days.map(d => { const c = cnt(m, d); return `<div class="${c ? 'on' : 'z'} num">${n2a(c)}<small>${n2a(+d.slice(8))}/${n2a(+d.slice(5, 7))}</small></div>`; }).join('')}</div></div>`).join('') || '<p class="sub">لا توجد بيانات بعد.</p>'}</div></section>`;
-    rp.insertAdjacentHTML('beforeend', html);
-  } catch (e) { }
+    rp.insertAdjacentHTML('beforeend', html + '<section><h2>٥. جدول الورد</h2><p class="sub">الأعضاء والأوراد بعلامات ✓ و –، مرّر الجدول جانبيًا</p><div id="tblhost"></div></section>');
+    window.__rp = null; await viewReportsTbl();
+  } catch (e) { console.error(e); }
 };
 
 async function viewProgress2() {
@@ -1668,3 +1669,6 @@ async function viewFriday() {
   if (!friWindow()) { draw(`${whiteBanner()}<section class="v2-card" style="text-align:center"><h1 class="v2-h1">وليمة الجمعة</h1><p class="v2-sub">تظهر من مغرب الخميس إلى نهاية الجمعة.</p><a class="v2-btn" href="#/">الرئيسية</a></section>`); return; }
   window.__fri = true; window.__fd = friDate(); return await viewWard();
 }
+
+function tblIn(r, t, h, note) { return document.getElementById('tblhost') ? h + (note ? `<p class="sub" style="margin-top:8px">${note}</p>` : '') : sheikhPage(r, t, h, note); }
+function tblOut(h) { const t = document.getElementById('tblhost'); if (t) t.innerHTML = h; else $app.innerHTML = h; }
