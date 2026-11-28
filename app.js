@@ -163,7 +163,7 @@ async function render() {
     if (route === '/more') return await viewMore();
     if (route === '/settings') return await viewSettings();
     if (route === '/quran') return go('/ward');
-    if (route === '/progress') return await viewStatic('progress');
+    if (route === '/progress') return await viewProgress2();
     if (route === '/seasons') return await viewStatic('seasons');
     if (route.startsWith('/seasons/')) return await viewStatic('season');
     if (route === '/group') return await viewRosterGroup();
@@ -286,7 +286,8 @@ async function viewPending() {
 }
 
 const THEMES = [['green', 'أخضر هادئ', 0], ['blue', 'أزرق هادئ', 62], ['lav', 'بنفسجي هادئ', 125]];
-function applyTheme() { const t = THEMES.find(x => x[0] === localStorage.getItem('theme')) || THEMES[0]; document.documentElement.style.filter = t[2] ? `hue-rotate(${t[2]}deg) saturate(.92)` : ''; }
+function applyTheme() { document.documentElement.style.filter = ''; return; }
+function _applyThemeOld() { const t = THEMES.find(x => x[0] === localStorage.getItem('theme')) || THEMES[0]; document.documentElement.style.filter = t[2] ? `hue-rotate(${t[2]}deg) saturate(.92)` : ''; }
 applyTheme();
 const FONTS = [['noto', 'Noto Sans Arabic', 'نوتو سانس · واضح ومريح'], ['almarai', 'Almarai', 'المرعي · حديث وبسيط'], ['tajawal', 'Tajawal', 'تجوّل · خفيف ومرتب'], ['plex', 'IBM Plex Sans Arabic', 'آي بي إم · رسمي وواضح']];
 function fontStack(k) { const f = FONTS.find(x => x[0] === k) || FONTS[0]; return `"${f[1]}", "Noto Sans Arabic", system-ui, sans-serif`; }
@@ -793,7 +794,7 @@ async function viewSettings() {
   const seg = (v, t) => `<button type="button" data-pv="${v}" style="flex:1;border:1.5px solid ${prev === v ? '#0B7A5A' : '#CBD5E1'};background:${prev === v ? '#0B7A5A' : '#fff'};color:${prev === v ? '#fff' : '#095C44'};border-radius:12px;padding:11px 6px;font:inherit;font-size:13px;font-weight:500;cursor:pointer">${t}</button>`;
   draw(wrapS(`<div style="display:grid;gap:14px"><div><h1 style="margin:0;color:#0F172A">الإعدادات</h1><p style="margin:4px 0 0;font-size:14px;color:#334155">${esc(me.full_name)} · ${esc(me.email || '')} · ${ROLE_AR[me.real_role || me.role] || ''}</p></div>
 ${me.real_role ? `<section class="rounded-lg border border-accent-300 bg-accent-50 p-4"><h2 style="margin:0;color:#1f3d38">معاينة التطبيق (للمالك فقط)</h2><p style="margin:4px 0 10px;font-size:13px;color:#095C44">اعرض التطبيق كما يراه الشيخ أو المشرف أو العضو. صلاحياتك الفعلية لا تتغيّر.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${seg('', 'حسابي')}${seg('sheikh', 'شيخ')}${seg('supervisor', 'مشرف')}${seg('member', 'عضو')}</div></section>` : ''}
-<section class="rounded-lg border border-background-300 bg-background-50 p-4"><h2 style="margin:0;color:#0F172A">ألوان التطبيق</h2><p style="margin:4px 0 10px;font-size:13px;color:#334155">اختر اللون الذي يريح عينك. الأخضر الهادئ هو الافتراضي.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${THEMES.map(t => `<button type="button" data-th="${t[0]}" style="border:2px solid ${(localStorage.getItem('theme') || 'green') === t[0] ? '#0B7A5A' : '#CBD5E1'};background:#fff;border-radius:14px;padding:12px;font:inherit;font-size:14px;font-weight:500;color:#0F172A;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center"><span style="width:18px;height:18px;border-radius:50%;background:#0B7A5A;filter:hue-rotate(${t[2]}deg)"></span>${t[1]}</button>`).join('')}</div></section>
+
 <section class="rounded-lg border border-background-300 bg-background-50 p-4"><h2 style="margin:0;color:#0F172A">حجم الخط</h2><p style="margin:4px 0 10px;font-size:13px;color:#334155">اختر الحجم المريح، ويتغيّر فورًا. الافتراضي صغير.</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${SIZES.map(z => `<button type="button" data-fs="${z[0]}" style="border:2px solid ${(localStorage.getItem('fsize2') || 'm') === z[0] ? '#0B7A5A' : '#CBD5E1'};background:#fff;border-radius:14px;padding:12px;font:inherit;font-size:14px;font-weight:500;color:#0F172A;cursor:pointer">${z[1]}</button>`).join('')}</div></section>
 <section class="rounded-lg border border-background-300 bg-background-50 p-4"><h2 style="margin:0;color:#0F172A">الخط</h2><p style="margin:4px 0 10px;font-size:13px;color:#334155">اختر الخط الأوضح لعينك، ويتغيّر فورًا. الافتراضي نوتو سانس.</p><div style="display:grid;gap:8px">${FONTS.map(f => `<button type="button" data-fn="${f[0]}" style="border:2px solid ${(localStorage.getItem('font2') || 'plex') === f[0] ? '#0B7A5A' : '#CBD5E1'};background:#fff;border-radius:14px;padding:12px 14px;font-family:${fontStack(f[0])};font-size:15px;font-weight:500;color:#0F172A;cursor:pointer;text-align:right;line-height:1.5">${f[2]}<br><span style="font-weight:400;font-size:13px">سبحان الله وبحمده · ١٢٣٤٥ · وردي اليوم</span></button>`).join('')}</div></section>
 <div style="display:grid;gap:10px">${row('#/more', 'ri-user-3-line', 'حسابي', 'بيانات الحساب والمرحلة والحلقة')}${row('#/reminders', 'ri-notification-3-line', 'الإشعارات والتذكيرات', 'مواقيت الأذكار والأيام البيض وغيرها')}${row('#/install', 'ri-smartphone-line', 'تثبيت التطبيق', 'إضافته إلى الشاشة الرئيسية')}${row('#/ward/history', 'ri-calendar-2-line', 'سجل الشهر', 'ما سجّلته في الأيام السابقة')}</div>
@@ -1543,7 +1544,7 @@ const rak = n => n2a(n) + ' ' + (n >= 3 && n <= 10 ? 'ركعات' : 'ركعة');
 const qNeedPages = a => a._half ? 10 : (a.quran_unit === 'pages' ? (a.quran_parts || 1) : (a.quran_parts || 1) * 20);
 wardArticle = function (a) {
   const stt = actState(a, ctx.day), done = stt.done, ic = iconFor(a);
-  const tag = t => `<span class="v2-tag">${t}</span>`;
+  const tag = t => `<span class="v2-tag">${t}</span>`; if (a.type === 'quran') a = Object.assign({}, a, { description: '' });
   const head = (right, tg, sub) => `<div class="v2-act-h"><span class="v2-ico"><i class="${ic}"></i></span><div class="v2-act-t"><h3>${esc(a.title)}</h3>${tg || ''}${a.description ? `<p>${esc(a.description)}</p>` : ''}${sub || ''}</div>${right || ''}</div>`;
   const wrap = body => `<article class="v2-act ${done ? 'done' : ''}">${body}</article>`;
   if (a.type === 'toggle') {
@@ -1621,3 +1622,24 @@ viewReports = async function () {
     rp.insertAdjacentHTML('beforeend', html);
   } catch (e) { }
 };
+
+async function viewProgress2() {
+  await loadMeCtx();
+  const NAVC = 'style="font-size:15px"';
+  const stages = await q('stages', 'select=id,name,order_index,min_days&order=order_index.asc').catch(() => []);
+  const cur = stages.find(s => s.id === me.stage_id), idx = cur ? stages.indexOf(cur) : -1, next = idx >= 0 ? stages[idx + 1] : null;
+  if (!cur) { draw(`${whiteBanner()}<section class="v2-card"><h1 class="v2-h1">تقدمي</h1><p class="v2-sub" style="margin-top:8px;font-size:15px">${isStaff() ? 'هذه الصفحة لمتابعة تقدّم الأعضاء في مراحلهم. حسابك إداري، ويمكنك متابعة الأعضاء من تبويب التقارير.' : 'لم يحدّد الشيخ مرحلتك بعد. سيظهر تقدمك هنا بمجرد تحديدها.'}</p></section>`); return; }
+  let start = null;
+  try { const r = await q('stage_records', `select=started_at&member_id=eq.${me.id}&stage_id=eq.${cur.id}&order=started_at.desc&limit=1`); if (r[0] && r[0].started_at) start = String(r[0].started_at).slice(0, 10); } catch (e) { }
+  if (!start) start = String(me.created_at || today()).slice(0, 10);
+  const [logs, parts] = await Promise.all([q('wird_logs', `select=log_date,completed,counter_value&member_id=eq.${me.id}&log_date=gte.${start}&limit=5000`), q('wird_part_logs', `select=log_date&member_id=eq.${me.id}&completed=eq.true&log_date=gte.${start}&limit=5000`)]).catch(() => [[], []]);
+  const ds = new Set(); logs.forEach(l => { if (l.completed || (+l.counter_value || 0) > 0) ds.add(l.log_date); }); parts.forEach(p => ds.add(p.log_date));
+  const need = cur.min_days || 30, got = Math.min(ds.size, need), left = Math.max(0, need - ds.size), p = Math.round(got / need * 100);
+  const line = next ? (left > 0 ? `للانتقال إلى ${esc(next.name)}: بقي ${n2a(left)} ${left === 1 ? 'يوم' : 'يومًا'} من الورد، ثم يعتمد الشيخ ترقيتك.` : `أنهيت أيام ${esc(cur.name)}. بانتظار اعتماد الشيخ لترقيتك إلى ${esc(next.name)}.`) : 'أنت في المرحلة الأخيرة. بارك الله فيك.';
+  const rows = stages.map((s, i) => `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;${i ? 'border-top:1px solid #E6ECF2' : ''}"><span style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;${i < idx ? 'background:#0B7A5A;color:#fff' : i === idx ? 'border:2px solid #0B7A5A;color:#0B7A5A' : 'border:2px solid #D5DDE5;color:#8A9AA0'}"><i class="${i < idx ? 'ri-check-line' : ''}">${i < idx ? '' : n2a(i + 1)}</i></span><span style="flex:1;font-size:15px;${i === idx ? 'color:#095C44' : i > idx ? 'color:#8A9AA0' : ''}">${esc(s.name)}</span>${i === idx ? '<span class="v2-tag">مرحلتك الآن</span>' : ''}</div>`).join('');
+  draw(`${whiteBanner()}<section class="v2-card"><p class="v2-sub">مرحلتك الحالية</p><h1 class="v2-h1" style="margin:4px 0 14px">${esc(cur.name)}</h1>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-size:15px">أيام الورد</span><span class="num" style="font-size:20px">${n2a(got)} <span style="font-size:14px;color:#52626A">من ${n2a(need)} يومًا</span></span></div>
+<div style="height:12px;border-radius:99px;background:#E6ECF2;overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:#0B7A5A;border-radius:99px"></i></div>
+<p class="v2-sub" style="margin-top:14px;font-size:15px;line-height:1.9">${line}</p></section>
+<section class="v2-card"><h2 class="v2-h2">المراحل</h2>${rows}</section>`);
+}
