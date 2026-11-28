@@ -8,7 +8,7 @@ const $app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-const today = () => ymd(new Date());
+const today = () => window.__fd || ymd(new Date());
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const n2a = n => String(n).replace(/\d/g, d => AR[d]);
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -150,6 +150,7 @@ document.addEventListener('click', e => {
 async function render() {
   const p = (location.hash.slice(1) || '/');
   route = p.split('?')[0];
+  if (route !== '/friday') { window.__fri = false; window.__fd = null; }
   if (!S) { return (route === '/register') ? viewRegister() : (route === '/login') ? viewLogin() : viewWelcome(); }
   if (!me) { await loadMe(); }
   if (!S) return viewWelcome();
@@ -159,6 +160,7 @@ async function render() {
   try {
     if (route === '/') return await viewHome();
     if (route === '/ward') return await viewWard();
+    if (route === '/friday') return await viewFriday();
     if (route === '/ward/history') return await viewHistory();
     if (route === '/more') return await viewMore();
     if (route === '/settings') return await viewSettings();
@@ -403,12 +405,12 @@ input,select,textarea{font-size:14px}
 /* ---------- data shared ---------- */
 async function loadActivities() { return await q('wird_activities', 'select=*&is_active=eq.true&order=order_index.asc,created_at.asc'); }
 async function loadMyActs() {
-  const acts0 = await loadActivities(); if (!me.stage_id) return acts0;
-  const sw = await q('stage_wird', 'select=*&stage_id=eq.' + me.stage_id + '&limit=500'); if (!sw.length) return acts0;
+  const acts0 = await loadActivities(), FM = !!window.__fri, fl = l => l.filter(a => FM ? a.day_rule === 'fri' : a.day_rule !== 'fri'); if (!me.stage_id) return fl(acts0);
+  const sw = await q('stage_wird', 'select=*&stage_id=eq.' + me.stage_id + '&limit=500'); if (!sw.length) return fl(acts0);
   const m = {}; sw.forEach(r => m[r.activity_id] = r); const now = new Date(), w = now.getDay(), hd = hjDay(now), out = [];
   acts0.forEach(a => {
     const r = m[a.id]; if (!r || !r.enabled) return; const rl = a.day_rule || 'daily', c = Object.assign({}, a);
-    if (rl === 'fri' && w !== 5) return;
+    if (FM ? rl !== 'fri' : rl === 'fri') return;
     if (rl === 'fast') { const qt = r.per_week || r.per_month; if (!qt) { if (!(w === 1 || w === 4 || (hd >= 13 && hd <= 15))) return; } else { c.description = (r.note ? r.note + ' · ' : '') + (r.per_week ? 'المطلوب ' + n2a(r.per_week) + ' في الأسبوع' : '') + (r.per_month ? ' · ' + n2a(r.per_month) + ' أيام في الشهر' : ''); } }
     if (r.target_count != null) { if (a.type === 'quran') { if (r.target_count < 1) { c.quran_parts = 1; c._half = true; } else c.quran_parts = Math.round(r.target_count); } else c.target_count = r.target_count; }
     if (r.max_val != null) c.max_val = r.max_val;
@@ -1361,7 +1363,7 @@ async function viewHome() {
   const d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
   const stat = (ic, v, l) => `<div class="v2-stat"><i class="${ic}"></i><b class="num">${v}</b><span>${l}</span></div>`;
   const qk = (h, ic, t) => `<a class="v2-q" href="#${h}"><span class="ic"><i class="${ic}"></i></span>${t}</a>`;
-  draw(`${whiteBanner()}
+  draw(`${whiteBanner()}${friBanner()}
 <section class="v2-hero"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(stN !== '—' ? stN : (ROLE_AR[me.role] || 'مُتَرَبِّي'))}${grN ? ' · ' + esc(grN) : ''}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">${total ? (left.length ? `بقي ${n2a(left.length)} أوراد من ورد اليوم. خطوة صغيرة الآن، وأثر يبقى.` : 'ما شاء الله، أتممت ورد اليوم كله. ثبّتك الله.') : 'لا توجد أوراد لمرحلتك بعد.'}</p>
 <div class="v2-hbtns"><a class="v2-btn g" href="#/ward">متابعة ورد اليوم<i class="ri-arrow-left-line"></i></a><a class="v2-btn o" href="#/progress">رحلتي في المراحل</a></div>
 <div class="v2-hst">${v2Ring(done, total, '#FFFFFF', 'rgba(255,255,255,.16)', `<b class="num">${n2a(done)}<span style="font-size:16px;opacity:.8">/${n2a(total)}</span></b><small>أوراد اليوم</small>`)}<div><div class="k"><b class="num">${n2a(total ? Math.round(done / total * 100) : 0)}٪</b><span>إنجاز اليوم</span></div><div class="k g"><b class="num">${n2a(st.streak)}</b><span>يوم متتال</span></div></div></div>
@@ -1402,7 +1404,7 @@ async function viewWard() {
     const sec = CAT_ORDER.map(c => { const l = acts.filter(a => a.category === c); if (!l.length) return ''; const dn = l.filter(a => actState(a, ctx.day).done).length; const cc=CAT_COL[c]||CAT_COL.obligations; return `<section class="v2-sec" style="--ac:${cc[0]};--at:${cc[1]};--ad:${cc[2]}"><div class="v2-sec-h"><div><h2 class="v2-h2">${CATS[c]}</h2><p class="v2-sub">${CAT_SUB[c]}</p></div><span class="c num">${n2a(dn)}/${n2a(l.length)}</span></div>${l.map(wardArticle).join('')}</section>`; }).join('');
     const y = window.scrollY;
     const HTML = wardPicker() + whiteBanner() + `<section class="v2-card v2-sum"><div class="v2-sum-top"><span>${fG.format(d)}</span><span style="display:flex;gap:8px;align-items:center"><a class="v2-pill" href="#/ward/history"><i class="ri-calendar-2-line"></i>سجل الشهر</a><span id="sync"></span></span></div>
-<div class="v2-sum-body">${v2Ring(done, total, '#0B7A5A', '#E6ECF2', `<b class="num" style="font-size:23px">${n2a(done)}<span style="font-size:13px;color:#8A9AA0">/${n2a(total)}</span></b><small style="color:#52626A">مكتمل</small>`)}<div><p class="v2-sub">${esc(me.full_name)}</p><h1 class="v2-h1">ورد اليوم</h1><p class="v2-sub">بقي ${n2a(rem)} أوراد · ${fH.format(d)}</p></div></div>
+<div class="v2-sum-body">${v2Ring(done, total, '#0B7A5A', '#E6ECF2', `<b class="num" style="font-size:23px">${n2a(done)}<span style="font-size:13px;color:#8A9AA0">/${n2a(total)}</span></b><small style="color:#52626A">مكتمل</small>`)}<div><p class="v2-sub">${esc(me.full_name)}</p><h1 class="v2-h1">${window.__fri ? 'وليمة الجمعة' : 'ورد اليوم'}</h1><p class="v2-sub">بقي ${n2a(rem)} أوراد · ${fH.format(d)}</p></div></div>
 <div class="v2-mini"><div class="a"><b class="num">${n2a(done)}</b><span>مكتمل</span></div><div><b class="num">${n2a(partial)}</b><span>قيد الإنجاز</span></div><div><b class="num">${n2a(total - done - partial)}</b><span>لم يبدأ</span></div></div>
 <p class="v2-lock"><i class="ri-lock-line"></i><span>القالب معتمد من شيخك ولا يمكن تعديله. الورد غير المسجل لا يُحتسب تلقائيًا، وسجل اليوم يُغلق بعد منتصف الليل.</span></p></section>` + (sec || '<div class="v2-card" style="text-align:center"><p class="v2-sub">لا توجد أوراد بعد. سيضيفها الشيخ.</p></div>');
     const wr = document.getElementById('wr'); if (ctx.wardFast && wr) { wr.innerHTML = HTML; } else { draw('<div id="wr" style="display:grid;gap:16px">' + HTML + '</div>'); window.scrollTo(0, y); }
@@ -1642,4 +1644,27 @@ async function viewProgress2() {
 <div style="height:12px;border-radius:99px;background:#E6ECF2;overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:#0B7A5A;border-radius:99px"></i></div>
 <p class="v2-sub" style="margin-top:14px;font-size:15px;line-height:1.9">${line}</p></section>
 <section class="v2-card"><h2 class="v2-h2">المراحل</h2>${rows}</section>`);
+}
+
+/* ---- Friday feast window ---- */
+function maghribAt(d) {
+  const r = Math.PI / 180, lat = 30.04, lon = 31.24, N = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+  const dec = 23.44 * r * Math.sin(2 * Math.PI * (284 + N) / 365), B = 2 * Math.PI * (N - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const H = Math.acos((Math.sin(-0.833 * r) - Math.sin(lat * r) * Math.sin(dec)) / (Math.cos(lat * r) * Math.cos(dec))) / r;
+  const utcMin = 720 - 4 * lon - eot + 4 * H + 2;
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + utcMin * 60000);
+}
+function friWindow() {
+  if (window.__friForce) return true;
+  const n = new Date(), w = n.getDay(); return w === 5 || (w === 4 && n >= maghribAt(n));
+}
+function friDate() { const n = new Date(); if (n.getDay() === 4) n.setDate(n.getDate() + 1); return ymd(n); }
+function friBanner() {
+  if (!friWindow()) return '';
+  return `<a href="#/friday" class="fri-b"><span class="ic"><i class="ri-moon-clear-line"></i></span><span class="t"><b>وليمة الجمعة</b><small>الكهف، ساعة الإجابة والصلاة على النبي. اضغط للتسجيل</small></span><i class="ri-arrow-left-s-line"></i></a>`;
+}
+(function () { const st = document.createElement('style'); st.textContent = `.fri-b{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #0B7A5A;border-radius:20px;padding:12px 14px;text-decoration:none;color:#0F1E1B;box-shadow:0 10px 24px rgba(11,122,90,.18);margin-bottom:14px}.fri-b .ic{width:44px;height:44px;border-radius:14px;background:#0B7A5A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px}.fri-b .t{flex:1;display:grid;gap:2px}.fri-b b{font-size:15.5px;font-weight:500;color:#095C44}.fri-b small{font-size:12.5px;color:#52626A;line-height:1.6}.fri-b>i{font-size:22px;color:#0B7A5A}`; document.head.appendChild(st); })();
+async function viewFriday() {
+  if (!friWindow()) { draw(`${whiteBanner()}<section class="v2-card" style="text-align:center"><h1 class="v2-h1">وليمة الجمعة</h1><p class="v2-sub">تظهر من مغرب الخميس إلى نهاية الجمعة.</p><a class="v2-btn" href="#/">الرئيسية</a></section>`); return; }
+  window.__fri = true; window.__fd = friDate(); return await viewWard();
 }
