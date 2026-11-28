@@ -161,6 +161,7 @@ async function render() {
     if (route === '/') return await viewHome();
     if (route === '/ward') return await viewWard();
     if (route === '/friday') return await viewFriday();
+    if (route === '/compete') return await viewCompete();
     if (route === '/ward/history') return await viewHistory();
     if (route === '/more') return await viewMore();
     if (route === '/settings') return await viewSettings();
@@ -1672,3 +1673,35 @@ async function viewFriday() {
 
 function tblIn(r, t, h, note) { return document.getElementById('tblhost') ? h + (note ? `<p class="sub" style="margin-top:8px">${note}</p>` : '') : sheikhPage(r, t, h, note); }
 function tblOut(h) { const t = document.getElementById('tblhost'); if (t) t.innerHTML = h; else $app.innerHTML = h; }
+
+/* ---- المنافسة ---- */
+(function () { const st = document.createElement('style'); st.textContent = `.cp-row{display:grid;grid-template-columns:34px 1fr auto;gap:6px 12px;align-items:center;padding:14px 0;border-top:1px solid #E6ECF2}.cp-row:first-child{border-top:0}.cp-no{width:34px;height:34px;border-radius:50%;background:#EAF6F0;color:#095C44;display:flex;align-items:center;justify-content:center;font-size:14px}.cp-row.one .cp-no{background:#0B7A5A;color:#fff;font-size:18px}.cp-nm{font-size:15.5px;display:flex;align-items:center;gap:6px}.cp-nm i{color:#0B7A5A;font-size:17px}.cp-n{font-size:15px;color:#095C44}.cp-bar{grid-column:2/4;height:10px;border-radius:99px;background:#E6ECF2;overflow:hidden}.cp-bar i{display:block;height:100%;background:#0B7A5A;border-radius:99px}.cp-sel{width:100%;box-sizing:border-box;height:50px;border:1.5px solid #D5DDE5;border-radius:14px;background:#fff;font:inherit;font-size:15px;padding:0 12px;margin-top:10px}.cp-lnk{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #B7E1CE;border-radius:18px;padding:14px;text-decoration:none;color:#095C44;margin-bottom:14px}.cp-lnk .ic{width:42px;height:42px;border-radius:13px;background:#EAF6F0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#0B7A5A}.cp-lnk b{font-size:15.5px;font-weight:500;display:block}.cp-lnk small{font-size:12.5px;color:#52626A}`; document.head.appendChild(st); })();
+function hjMonthStarts(n) {
+  const out = []; let d = new Date(); d.setHours(12, 0, 0, 0);
+  for (let i = 0; i < n; i++) { while (hjDay(d) > 1) d.setDate(d.getDate() - 1); out.push(new Date(d)); d = new Date(d); d.setDate(d.getDate() - 1); }
+  return out;
+}
+async function viewCompete() {
+  const starts = hjMonthStarts(6), k = Math.min(Math.max(+(window.__cpm || 0), 0), starts.length - 1); window.__cpm = k;
+  const s0 = starts[k], nxt = new Date(s0); nxt.setDate(nxt.getDate() + 29); while (hjDay(nxt) > 1 || nxt <= s0) nxt.setDate(nxt.getDate() + 1);
+  const tdy = new Date(), endD = new Date(Math.min(nxt.getTime() - 864e5, tdy.getTime())), f = ymd(s0), t = ymd(endD), elapsed = Math.max(1, Math.round((endD - s0) / 864e5) + 1);
+  let members = [], acts = [], sw = [], logs = [], parts = [];
+  try { [members, acts, sw, logs, parts] = await Promise.all([q('profiles', 'select=id,full_name,role,stage_id&status=eq.active&order=full_name'), q('wird_activities', 'select=id,type,day_rule,grp&is_active=eq.true'), q('stage_wird', 'select=stage_id,activity_id,enabled&limit=2000'), q('wird_logs', `select=member_id,activity_id,log_date,completed,counter_value&log_date=gte.${f}&log_date=lte.${t}&limit=30000`), q('wird_part_logs', `select=member_id,activity_id,log_date&completed=eq.true&log_date=gte.${f}&log_date=lte.${t}&limit=30000`)]); } catch (e) { }
+  { const only = members.filter(m => m.role === 'member'); if (only.length) members = only; }
+  const day = acts.filter(a => a.day_rule !== 'fri' && a.day_rule !== 'fast' && a.type !== 'quran'), dset = new Set(day.map(a => a.id)), swm = {}; sw.forEach(r => swm[r.stage_id + '|' + r.activity_id] = r.enabled);
+  const rows = members.map(m => {
+    const en = day.filter(a => !m.stage_id || !sw.length || swm[m.stage_id + '|' + a.id]).length;
+    const c = logs.filter(x => x.member_id === m.id && dset.has(x.activity_id) && (x.completed || (+x.counter_value || 0) > 0)).length + parts.filter(x => x.member_id === m.id && dset.has(x.activity_id)).length;
+    const exp = Math.max(1, en * elapsed); return { n: m.full_name, c, p: Math.min(100, Math.round(c / exp * 100)) };
+  }).sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'ar'));
+  const list = rows.map((r, i) => `<div class="cp-row ${i === 0 && r.c ? 'one' : ''}"><span class="cp-no num">${i === 0 && r.c ? '<i class="ri-vip-crown-2-fill"></i>' : n2a(i + 1)}</span><span class="cp-nm">${esc(r.n)} <i class="${i < 3 && r.c ? 'ri-star-fill' : 'ri-star-line'}"></i></span><span class="cp-n num">${n2a(r.c)} <small style="font-size:12px;color:#52626A">عبادة · ${n2a(r.p)}٪</small></span><span class="cp-bar"><i style="width:${r.p}%"></i></span></div>`).join('') || '<p class="v2-sub">لا توجد بيانات بعد.</p>';
+  draw(`${whiteBanner()}<section class="v2-card"><h1 class="v2-h1">المنافسة</h1><p class="v2-sub" style="margin-top:6px">ترتيب الأعضاء بعدد ما سجّلوه من أوراد في الشهر</p><select id="cpm" class="cp-sel">${starts.map((d, i) => `<option value="${i}" ${i === k ? 'selected' : ''}>${esc(hjTitle(d))}</option>`).join('')}</select></section><section class="v2-card">${list}</section>`);
+  document.getElementById('cpm').onchange = e => { window.__cpm = +e.target.value; viewCompete(); };
+}
+function cpLink() { return `<a class="cp-lnk" href="#/compete"><span class="ic"><i class="ri-trophy-line"></i></span><span><b>المنافسة</b><small>ترتيب الأعضاء ونسبة تسجيلهم هذا الشهر</small></span></a>`; }
+{
+  const _vr5 = viewReports;
+  viewReports = async function () { await _vr5(); try { const rp = document.querySelector('.rp2'); if (rp && !rp.querySelector('.cp-lnk')) rp.insertAdjacentHTML('afterbegin', cpLink()); } catch (e) { } };
+  const _vp5 = viewProgress2;
+  viewProgress2 = async function () { await _vp5(); try { const l = [...document.querySelectorAll('section.v2-card')].pop(); if (l && !document.querySelector('.cp-lnk')) l.insertAdjacentHTML('afterend', cpLink()); } catch (e) { } };
+}
