@@ -147,7 +147,8 @@ document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('#rb')) { p.style.display = p.style.display === 'block' ? 'none' : 'block'; return; }
   p.style.display = 'none';
 });
-async function render() {
+async function render() { document.documentElement.classList.add('navbusy'); try { return await render0(); } finally { document.documentElement.classList.remove('navbusy'); } }
+async function render0() {
   const p = (location.hash.slice(1) || '/');
   route = p.split('?')[0];
   if (route !== '/friday') { window.__fri = false; window.__fd = null; }
@@ -1369,12 +1370,12 @@ async function viewHome() {
   const [acts, day] = await Promise.all([loadMyActs(), loadDay(me.id, today())]);
   const [st, active] = await Promise.all([stats(acts), activeCount()]);
   const states = acts.map(a => [a, actState(a, day)]), total = acts.length, done = states.filter(s => s[1].done).length, left = states.filter(s => !s[1].done);
-  const nm = (me.full_name || '').trim().split(/\s+/)[0] || ''; let stN = '—', grN = '', allSt = []; try { allSt = await q('stages', 'select=id,name,order_index&order=order_index.asc'); } catch (e) { } try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || '—'; } catch (e) { } try { if (me.group_id) grN = ((await q('tarbiyah_groups', 'select=name&id=eq.' + me.group_id))[0] || {}).name || ''; } catch (e) { } let rgM = await myRoster(); if (rgM) grN = rgM.name + (rgM.leader ? ' · قائد المجموعة' : '');
+  const nm = (me.full_name || '').trim().split(/\s+/)[0] || ''; let stN = '—', grN = '', allSt = []; try { allSt = await q('stages', 'select=id,name,order_index&order=order_index.asc'); } catch (e) { } try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || '—'; } catch (e) { } try { if (me.group_id) grN = ((await q('tarbiyah_groups', 'select=name&id=eq.' + me.group_id))[0] || {}).name || ''; } catch (e) { } let rgM = await myRoster(); let grH = rgM ? ' · <span style="color:#FACC15;font-weight:600">' + esc(rgM.name) + '</span>' + (rgM.leader ? ' · <span style="color:#FACC15;font-weight:600">قائد المجموعة</span>' : '') : (grN ? ' · ' + esc(grN) : '');
   const d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
   const stat = (ic, v, l) => `<div class="v2-stat"><i class="${ic}"></i><b class="num">${v}</b><span>${l}</span></div>`;
   const qk = (h, ic, t) => `<a class="v2-q" href="#${h}"><span class="ic"><i class="${ic}"></i></span>${t}</a>`;
   draw(`${whiteBanner()}${friBanner()}
-<section class="v2-hero"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(stN !== '—' ? stN : (ROLE_AR[me.role] || 'مُتَرَبِّي'))}${grN ? ' · ' + esc(grN) : ''}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">${total ? (left.length ? `بقي ${n2a(left.length)} أوراد من ورد اليوم. خطوة صغيرة الآن، وأثر يبقى.` : 'ما شاء الله، أتممت ورد اليوم كله. ثبّتك الله.') : 'لا توجد أوراد لمرحلتك بعد.'}</p>
+<section class="v2-hero"><span class="v2-chip"><i class="ri-shield-check-line"></i>${stN !== '—' ? '<span style="font-size:16px;font-weight:600">' + esc(stN) + '</span>' : esc(ROLE_AR[me.role] || 'مُتَرَبِّي')}${grH}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">${total ? (left.length ? `بقي ${n2a(left.length)} أوراد من ورد اليوم. خطوة صغيرة الآن، وأثر يبقى.` : 'ما شاء الله، أتممت ورد اليوم كله. ثبّتك الله.') : 'لا توجد أوراد لمرحلتك بعد.'}</p>
 <div class="v2-hbtns"><a class="v2-btn g" href="#/ward">متابعة ورد اليوم<i class="ri-arrow-left-line"></i></a><a class="v2-btn o" href="#/progress">رحلتي في المراحل</a></div>
 <div class="v2-hst">${v2Ring(done, total, '#FFFFFF', 'rgba(255,255,255,.16)', `<b class="num">${n2a(done)}<span style="font-size:16px;opacity:.8">/${n2a(total)}</span></b><small>أوراد اليوم</small>`)}<div><div class="k"><b class="num">${n2a(total ? Math.round(done / total * 100) : 0)}٪</b><span>إنجاز اليوم</span></div><div class="k g"><b class="num">${n2a(st.streak)}</b><span>يوم متتال</span></div></div></div>
 <div class="v2-hfoot"><span>يُغلق تسجيل اليوم بعد منتصف الليل</span><span>${hij}</span></div></section>
@@ -1834,10 +1835,26 @@ async function myRoster() { try { const r = (await q('roster_members', 'select=g
       if (!window.__home) return; const m = document.querySelector('.v2-main'); if (!m || m.querySelector('.v2-hero')) return;
       const [ms, lg] = await Promise.all([q('profiles', 'select=id&role=eq.member&status=eq.active'), q('wird_logs', `select=member_id&log_date=eq.${today()}&completed=eq.true&limit=5000`)]);
       let stN = ''; try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || ''; } catch (e) { }
-      const rg = await myRoster(); const chipT = (me.role === 'super_admin' && stN) ? [stN, rg && rg.name, rg && rg.leader && 'قائد المجموعة'].filter(Boolean).join(' · ') : [ROLE_AR[me.role] || '', stN, rg && rg.name, rg && rg.leader && 'قائد المجموعة'].filter(Boolean).join(' · ');
-      const tot = ms.length, done = new Set(lg.map(x => x.member_id).filter(i => ms.some(m => m.id === i))).size, nm = (me.full_name || '').trim().split(/\s+/)[0] || '', d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
-      m.insertAdjacentHTML('afterbegin', `<section class="v2-hero" style="margin-bottom:14px"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(chipT)}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">متابعة اليوم: ${n2a(done)} من ${n2a(tot)} أعضاء سجّلوا ورد اليوم.</p><div class="v2-hero-row">${v2Ring(done, Math.max(tot, 1), '#fff', 'rgba(255,255,255,.22)', `<b class="num" style="font-size:22px">${n2a(done)}<span style="font-size:13px;opacity:.8">/${n2a(tot)}</span></b><small>سجّلوا اليوم</small>`)}<div id="live" class="live" style="background:rgba(255,255,255,.14);color:#fff;margin:0"></div></div>${me.role === 'super_admin' ? '<div class="v2-hbtns"><a class="v2-btn g" href="#/ward" style="text-decoration:none;display:flex;align-items:center;justify-content:center">وردي</a></div>' : ''}<div class="v2-hfoot"><span>${hij}</span></div></section>`);
+      const rg = await myRoster(); const big = t => '<span style="font-size:16px;font-weight:600">' + esc(t) + '</span>'; const yl = t => '<span style="color:#FACC15;font-weight:600">' + esc(t) + '</span>'; const chipT = ((me.role === 'super_admin' && stN) ? [big(stN)] : [esc(ROLE_AR[me.role] || ''), stN && big(stN)]).concat([rg && rg.name && yl(rg.name), rg && rg.leader && yl('قائد المجموعة')]).filter(Boolean).join(' · ');
+      let own = null; if (me.role === 'super_admin') { try { const [ma, md] = await Promise.all([loadMyActs(), loadDay(me.id, today())]); const sts = ma.map(a => actState(a, md)); own = { done: sts.filter(x => x.done).length, total: ma.length }; } catch (e) { } }
+      const tot0 = ms.length, done0 = new Set(lg.map(x => x.member_id).filter(i => ms.some(m => m.id === i))).size, tot = own ? own.total : tot0, done = own ? own.done : done0, nm = (me.full_name || '').trim().split(/\s+/)[0] || '', d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
+      m.insertAdjacentHTML('afterbegin', `<section class="v2-hero" style="margin-bottom:14px"><span class="v2-chip"><i class="ri-shield-check-line"></i>${chipT}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">${own ? 'وردك اليوم: ' + n2a(done) + ' من ' + n2a(tot) + (tot0 ? ' · ' + n2a(done0) + ' من ' + n2a(tot0) + ' أعضاء سجّلوا' : '') : 'متابعة اليوم: ' + n2a(done) + ' من ' + n2a(tot) + ' أعضاء سجّلوا ورد اليوم.'}</p><div class="v2-hero-row">${v2Ring(done, Math.max(tot, 1), '#fff', 'rgba(255,255,255,.22)', `<b class="num" style="font-size:22px">${n2a(done)}<span style="font-size:13px;opacity:.8">/${n2a(tot)}</span></b><small>${own ? 'وردي اليوم' : 'سجّلوا اليوم'}</small>`)}<div id="live" class="live" style="background:rgba(255,255,255,.14);color:#fff;margin:0"></div></div><div class="v2-hfoot"><span>${hij}</span></div></section>`);
       if (window.__cnt) window.__cnt();
     } catch (e) { console.error(e); }
   };
+}
+
+/* ---- speed: request cache + busy bar ---- */
+{
+  const _api = api, _c = new Map(), REF = /\/rest\/v1\/(stages|wird_activities|stage_wird|tarbiyah_groups|roster_groups|roster_members)\?/;
+  api = function (path, o) {
+    o = o || {}; const m = o.method || 'GET';
+    if (m !== 'GET') { if (!/\/presence\?/.test(path)) _c.clear(); return _api(path, o); }
+    if (!/\/rest\/v1\//.test(path)) return _api(path, o);
+    const k = (S && S.uid) + '|' + path, h = _c.get(k), ttl = REF.test(path) ? 300000 : 20000;
+    if (h && Date.now() - h.t < ttl) return h.p;
+    const p = _api(path, o); _c.set(k, { t: Date.now(), p }); p.catch(() => _c.delete(k)); return p;
+  };
+  window.__apiClear = () => _c.clear();
+  const st = document.createElement('style'); st.textContent = '.navbusy body::before{content:"";position:fixed;top:0;left:0;height:3px;width:40%;background:#0B7A5A;z-index:99999;animation:nbar 1s ease-in-out infinite}@keyframes nbar{0%{left:-40%}100%{left:100%}}.navbusy #app{opacity:.55;transition:opacity .15s}'; document.head.appendChild(st);
 }
