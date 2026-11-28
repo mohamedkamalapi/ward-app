@@ -1041,7 +1041,7 @@ async function viewSheikh() {
     q('membership_requests', 'select=id&status=eq.pending'), loadActivities(), q('wird_logs', `select=member_id,completed&log_date=eq.${today()}&completed=eq.true`)]);
   const per = {}; logs.forEach(l => per[l.member_id] = (per[l.member_id] || 0) + 1);
   const logged = members.filter(m => per[m.id]).length, full = members.filter(m => acts.length && per[m.id] >= acts.length).length;
-  $app.innerHTML = sheikhPage('/sheikh', 'الإدارة والبناء', `${hubGrid()}<section class="tiles" style="margin-top:14px">${tile('ri-team-line', '', members.length, 'أعضاء نشطون')}${tile('ri-time-line', 'a', reqs.length, 'طلبات معلّقة')}${tile('ri-edit-line', 'b', logged, 'سجّلوا اليوم')}${tile('ri-checkbox-circle-line', '', full, 'أكملوا الورد كاملًا')}</section>
+  $app.innerHTML = sheikhPage('/sheikh', window.__home ? 'المتابعة اليومية' : 'الإدارة والبناء', `${hubGrid()}<section class="tiles" style="margin-top:14px">${tile('ri-team-line', '', members.length, 'أعضاء نشطون')}${tile('ri-time-line', 'a', reqs.length, 'طلبات معلّقة')}${tile('ri-edit-line', 'b', logged, 'سجّلوا اليوم')}${tile('ri-checkbox-circle-line', '', full, 'أكملوا الورد كاملًا')}</section>
 <section class="panel"><b style="font-size:12.5px">التزام اليوم</b>${members.length ? members.map(m => `<a class="rw" style="padding:10px 0;border-top:1px solid oklch(var(--background-200));text-decoration:none;color:inherit;margin-top:6px" href="#/sheikh/member/${m.id}"><span style="font-size:12px">${esc(m.full_name)}</span><span class="bd ${per[m.id] ? '' : 'w'}">${n2a(per[m.id] || 0)} / ${n2a(acts.length)}</span></a>`).join('') : emptyBox('ri-team-line', 'لا يوجد أعضاء مفعّلون بعد', '')}</section>`, 'ملخص حلقتك اليوم.');
   bindRefresh(viewSheikh);
 }
