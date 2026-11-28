@@ -435,7 +435,7 @@ async function setLog(a, completed, counter) {
 /* ---------- Readdy-style shell & member views ---------- */
 function navItems() {
   const b = [['/', 'ri-home-4-line', 'الرئيسية'], ['/ward', 'ri-checkbox-circle-line', 'وردي'], ['/progress', 'ri-line-chart-line', 'تقدمي'], ['/seasons', 'ri-calendar-line', 'المواسم'], ['/group', 'ri-group-line', 'مجموعتي']];
-  const st = isStaff() ? [['/sheikh/reports', 'ri-table-line', 'الجداول'], ['/sheikh', 'ri-tools-line', 'الإدارة والبناء']] : [];
+  const st = isStaff() ? [['/sheikh/reports', 'ri-table-line', 'التقارير'], ['/sheikh', 'ri-tools-line', 'الإدارة والبناء']] : [];
   return b.concat(st, [['/settings', 'ri-settings-3-line', 'الإعدادات']]);
 }
 const navOn = (r, p) => p === '/' ? r === '/' : p === '/sheikh' ? (r.startsWith('/sheikh') && !r.startsWith('/sheikh/reports')) : p === '/settings' ? ['/settings', '/more', '/reminders', '/install'].includes(r) : (r === p || r.startsWith(p + '/') || (p === '/ward' && r === '/ward/history') || (p === '/sheikh/members' && r.startsWith('/sheikh/member/')));
@@ -623,6 +623,7 @@ function bindWard(paint) {
     try {
       ctx.syncState = 'saving';
       if (k === 't') { const c = !(log && log.completed); put(c, 0); paint(); await setLog(a, c, 0); }
+      else if (k === 's') { const tg = a.target_count || 1, c = !(log && log.completed); put(c, c ? tg : 0); paint(); await setLog(a, c, c ? tg : 0); }
       else if (k === 'p' || k === 'm') { const v = Math.max(0, (log ? +log.counter_value : 0) + (k === 'p' ? stepOf(a) : -stepOf(a))); const c = v >= (a.target_count || 1); put(c, v); paint(); await setLog(a, c, v); }
       else {
         const i = +el.dataset.i, has = day.parts.find(p => p.activity_id === a.id && p.part_index === i);
@@ -1230,7 +1231,7 @@ html,body{background:#fff!important}
 .v2-sub{font-size:13px;color:#52626A;line-height:1.6}
 .v2-date{font-size:13px;color:#52626A;font-weight:500}
 .v2-hero{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px),linear-gradient(160deg,#0C6048 0%,#07422F 60%,#05352A 100%);color:#fff;border-radius:26px;padding:20px 18px 14px;box-shadow:0 14px 30px rgba(6,56,42,.28);display:grid;gap:14px}
-.v2-chip{justify-self:start;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:500;color:#DDF3E8}.v2-hero h1{font-size:26.5px;font-weight:500;line-height:1.3;color:#fff}.v2-hbtns{display:flex;gap:10px;flex-wrap:wrap}.v2-hbtns .v2-btn{height:50px;padding:0 12px;font-size:14px;flex:1 1 0;min-width:0;white-space:nowrap}.v2-btn.g{background:#fff;color:#07422F}.v2-btn.o{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4)}.v2-hst{display:flex;align-items:center;gap:22px;padding:6px 4px}.v2-hst .k b{display:block;font-size:26.5px;font-weight:500;line-height:1.1;color:#fff}.v2-hst .k span{font-size:12.5px;color:#BFE3D2}.v2-hst .k+.k{border-top:1px solid rgba(255,255,255,.18);padding-top:8px;margin-top:8px}.v2-hst .k.g b{color:#E8C25A}.v2-hfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#BFE3D2;border-top:1px solid rgba(255,255,255,.14);padding-top:10px}.v2-s2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.v2-s2c{background:#fff;border:1px solid #E3EBE6;border-radius:20px;padding:14px;display:grid;gap:4px}.v2-s2c .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#52626A}.v2-s2c .h i{width:34px;height:34px;border-radius:10px;background:#EAF6F0;color:#0B7A5A;display:flex;align-items:center;justify-content:center;font-size:16.5px}.v2-s2c b{font-size:26.5px;font-weight:500;line-height:1.2}.v2-s2c small{font-size:12.5px;color:#52626A}
+.v2-chip{justify-self:start;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:500;color:#DDF3E8}.v2-hero h1{font-size:26.5px;font-weight:500;line-height:1.3;color:#fff}.v2-hbtns{display:flex;gap:10px;flex-wrap:wrap}.v2-hbtns .v2-btn{height:50px;padding:0 12px;font-size:14px;flex:1 1 0;min-width:0;white-space:nowrap}.v2-btn.g{background:#fff;color:#07422F}.v2-btn.o{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4)}.v2-hst{display:flex;align-items:center;gap:22px;padding:6px 4px}.v2-hst .k b{display:block;font-size:26.5px;font-weight:500;line-height:1.1;color:#fff}.v2-hst .k span{font-size:12.5px;color:#BFE3D2}.v2-hst .k+.k{border-top:1px solid rgba(255,255,255,.18);padding-top:8px;margin-top:8px}.v2-hst .k.g b{color:#fff}.v2-hfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#BFE3D2;border-top:1px solid rgba(255,255,255,.14);padding-top:10px}.v2-s2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.v2-s2c{background:#fff;border:1px solid #E3EBE6;border-radius:20px;padding:14px;display:grid;gap:4px}.v2-s2c .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#52626A}.v2-s2c .h i{width:34px;height:34px;border-radius:10px;background:#EAF6F0;color:#0B7A5A;display:flex;align-items:center;justify-content:center;font-size:16.5px}.v2-s2c b{font-size:26.5px;font-weight:500;line-height:1.2}.v2-s2c small{font-size:12.5px;color:#52626A}
 .v2-hero p{color:#D3EFE2}
 .v2-hero-row{display:flex;align-items:center;gap:18px}
 .v2-ring{position:relative;width:104px;height:104px;flex:none}
@@ -1318,7 +1319,7 @@ html,body{background:#fff!important}
 const V2_ICONS = { '/': 'ri-home-5-line', '/ward': 'ri-checkbox-circle-line', '/progress': 'ri-bar-chart-2-line', '/group': 'ri-team-line', '/sheikh/reports': 'ri-table-line', '/sheikh': 'ri-apps-2-line', '/settings': 'ri-settings-4-line', '/seasons': 'ri-calendar-event-line' };
 function v2Nav(all) {
   const staff = isStaff();
-  const main = staff ? [['/', 'الرئيسية'], ['/ward', 'وردي'], ['/sheikh/reports', 'الجداول'], ['/sheikh', 'الإدارة'], ['/settings', 'الإعدادات']] : [['/', 'الرئيسية'], ['/ward', 'وردي'], ['/progress', 'تقدمي'], ['/group', 'مجموعتي'], ['/settings', 'الإعدادات']];
+  const main = staff ? [['/', 'الرئيسية'], ['/ward', 'وردي'], ['/sheikh/reports', 'التقارير'], ['/sheikh', 'الإدارة'], ['/settings', 'الإعدادات']] : [['/', 'الرئيسية'], ['/ward', 'وردي'], ['/progress', 'تقدمي'], ['/group', 'مجموعتي'], ['/settings', 'الإعدادات']];
   if (!all) return main;
   const extra = staff ? [['/progress', 'تقدمي'], ['/seasons', 'المواسم'], ['/group', 'مجموعتي']] : [['/seasons', 'المواسم']];
   return main.slice(0, -1).concat(extra, main.slice(-1));
@@ -1337,7 +1338,7 @@ function shell(inner, opts = {}) {
 }
 function draw(inner) { $app.innerHTML = shell(inner); window.scrollTo(0, 0); bellOpen = false; }
 
-const CAT_COL={obligations:['#0B7A5A','#EAF6F0','#095C44'],quran:['#4F46E5','#EEF0FF','#3730A3'],dhikr:['#F59E0B','#FFF4DB','#B45309'],worship:['#BE123C','#FFE8EE','#9F1239']};
+const CAT_COL={obligations:['#0B7A5A','#EAF6F0','#095C44'],quran:['#4F46E5','#EEF0FF','#3730A3'],dhikr:['#0891B2','#E0F7FA','#0E7490'],worship:['#BE123C','#FFE8EE','#9F1239']};
 function v2Ring(done, total, color, track, num) {
   const R = 44, C = 2 * Math.PI * R, P = total ? done / total : 0;
   return `<div class="v2-ring" role="img" aria-label="${n2a(done)} من ${n2a(total)}"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="${R}" fill="none" stroke="${track}" stroke-width="9"/><circle cx="52" cy="52" r="${R}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - P)).toFixed(1)}"/></svg><div class="c">${num}</div></div>`;
@@ -1362,7 +1363,7 @@ async function viewHome() {
   draw(`${whiteBanner()}
 <section class="v2-hero"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(stN !== '—' ? stN : (ROLE_AR[me.role] || 'مُتَرَبِّي'))}${grN ? ' · ' + esc(grN) : ''}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">${total ? (left.length ? `بقي ${n2a(left.length)} أوراد من ورد اليوم. خطوة صغيرة الآن، وأثر يبقى.` : 'ما شاء الله، أتممت ورد اليوم كله. ثبّتك الله.') : 'لا توجد أوراد لمرحلتك بعد.'}</p>
 <div class="v2-hbtns"><a class="v2-btn g" href="#/ward">متابعة ورد اليوم<i class="ri-arrow-left-line"></i></a><a class="v2-btn o" href="#/progress">رحلتي في المراحل</a></div>
-<div class="v2-hst">${v2Ring(done, total, '#E8C25A', 'rgba(255,255,255,.16)', `<b class="num">${n2a(done)}<span style="font-size:16px;opacity:.8">/${n2a(total)}</span></b><small>أوراد اليوم</small>`)}<div><div class="k"><b class="num">${n2a(total ? Math.round(done / total * 100) : 0)}٪</b><span>إنجاز اليوم</span></div><div class="k g"><b class="num">${n2a(st.streak)}</b><span>يوم متتال</span></div></div></div>
+<div class="v2-hst">${v2Ring(done, total, '#FFFFFF', 'rgba(255,255,255,.16)', `<b class="num">${n2a(done)}<span style="font-size:16px;opacity:.8">/${n2a(total)}</span></b><small>أوراد اليوم</small>`)}<div><div class="k"><b class="num">${n2a(total ? Math.round(done / total * 100) : 0)}٪</b><span>إنجاز اليوم</span></div><div class="k g"><b class="num">${n2a(st.streak)}</b><span>يوم متتال</span></div></div></div>
 <div class="v2-hfoot"><span>يُغلق تسجيل اليوم بعد منتصف الليل</span><span>${hij}</span></div></section>
 <div class="v2-s2"><div class="v2-s2c"><div class="h"><i class="ri-fire-line"></i>أيام متتالية</div><b class="num">${n2a(st.streak)}</b><small>بدون انقطاع</small></div><div class="v2-s2c"><div class="h"><i class="ri-checkbox-circle-line"></i>أوراد اليوم</div><b class="num">${n2a(done)}/${n2a(total)}</b><small>تم إنجازها</small></div><div class="v2-s2c"><div class="h"><i class="ri-team-line"></i>أعضاء نشطون</div><b class="num">${n2a(active)}</b><small>في الحلقة</small></div><div class="v2-s2c"><div class="h"><i class="ri-stairs-line"></i>مرحلتي</div><b style="font-size:17.5px;line-height:1.5">${esc(stN !== '—' ? stN : (ROLE_AR[me.role] || '—'))}</b><small>${grN ? esc(grN) : 'مرحلتك الحالية'}</small></div></div>
 ${(me.stage_id && allSt.length) ? `<section class="v2-card"><h2 class="v2-h2">رحلة المراحل</h2><p class="v2-sub">أنت في ${esc(stN)} · المرحلة ${n2a(allSt.findIndex(x => x.id === me.stage_id) + 1)} من ${n2a(allSt.length)}</p><div class="v2-jr">${allSt.map((x, i) => { const cur = allSt.findIndex(y => y.id === me.stage_id); return `<div class="${i === cur ? 'on' : i < cur ? 'ok' : ''}"><i>${n2a(i + 1)}</i>${esc(x.name.replace('المرحلة ', ''))}</div>`; }).join('')}</div></section>` : ''}
@@ -1410,7 +1411,7 @@ async function viewWard() {
 }
 function hubGrid() {
   const t = (h, ic, n, s) => `<a href="#${h}"><span class="ic"><i class="${ic}"></i></span><b>${n}</b><span class="s">${s}</span></a>`;
-  return `<section><div class="v2-hub">${t('/sheikh/stages', 'ri-stairs-line', 'المراحل', 'أوراد كل مرحلة وأهدافها')}${me.role === 'supervisor' ? '' : t('/sheikh/wird', 'ri-list-check-2', 'الأوراد', 'إضافة وتعديل الأوراد')}${t('/sheikh/members', 'ri-team-line', 'الأعضاء', 'بيانات الأعضاء وملاحظاتهم')}${t('/sheikh/roster', 'ri-group-2-line', 'المجموعات', 'الحلقات والأسر')}${t('/sheikh/requests', 'ri-user-add-line', 'الطلبات', 'طلبات الانضمام')}${t('/sheikh/promotions', 'ri-medal-line', 'الترقيات', 'ترقية الأعضاء بين المراحل')}${t('/sheikh/reports', 'ri-table-line', 'الجداول', 'متابعة الأعضاء والتقارير')}</div></section>`;
+  return `<section><div class="v2-hub">${t('/sheikh/stages', 'ri-stairs-line', 'المراحل', 'أوراد كل مرحلة وأهدافها')}${me.role === 'supervisor' ? '' : t('/sheikh/wird', 'ri-list-check-2', 'الأوراد', 'إضافة وتعديل الأوراد')}${t('/sheikh/members', 'ri-team-line', 'الأعضاء', 'بيانات الأعضاء وملاحظاتهم')}${t('/sheikh/roster', 'ri-group-2-line', 'المجموعات', 'الحلقات والأسر')}${t('/sheikh/requests', 'ri-user-add-line', 'الطلبات', 'طلبات الانضمام')}${t('/sheikh/promotions', 'ri-medal-line', 'الترقيات', 'ترقية الأعضاء بين المراحل')}</div></section>`;
 }
 
 /* ---- V2 auth + welcome ---- */
@@ -1433,7 +1434,7 @@ function hubGrid() {
 .ra2 .feat{border:1.5px solid #E6ECF2;border-radius:18px;background:#fff;padding:14px;font-size:15px;gap:14px}
 .ra2 .feat b{font-size:16px}.ra2 .feat .small{font-size:13px;opacity:1;color:#52626A;line-height:1.6}
 .ra2 .feat i{width:48px;height:48px;border-radius:14px;font-size:21px;background:#EAF6F0;color:#0B7A5A}
-.ra2 .feat.i2 i{background:#EEF0FF;color:#4F46E5}.ra2 .feat.i3 i{background:#FFF4DB;color:#B45309}.ra2 .feat.i4 i{background:#FFE8EE;color:#BE123C}
+.ra2 .feat.i2 i{background:#EEF0FF;color:#4F46E5}.ra2 .feat.i3 i{background:#E0F7FA;color:#0E7490}.ra2 .feat.i4 i{background:#FFE8EE;color:#BE123C}
 .ra2 .verse{background:#EAF6F0;border:1.5px solid #B7E1CE;border-radius:18px;padding:16px;text-align:center;font-size:16px;font-weight:500;color:#095C44;margin-bottom:14px;line-height:1.8}
 `; document.head.appendChild(st);
 })();
@@ -1503,3 +1504,120 @@ body{font-size:15px;line-height:1.7;letter-spacing:0}
   document.head.appendChild(s);
   try{ if(typeof applyFont==='function') applyFont(); }catch(e){}
 })();
+
+/* ===== V4: circle toggles, stage amounts, page-based quran, reports nav ===== */
+(function () {
+  const st = document.createElement('style'); st.id = 'v4css';
+  st.textContent = `
+.v2-chk{width:48px;height:48px;border-radius:50%;border:2px solid var(--ac);background:#fff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;flex:none;padding:0;transition:background .15s,transform .1s}
+.v2-chk i{opacity:0}.v2-chk.on{background:var(--ac)}.v2-chk.on i{opacity:1}.v2-chk:active{transform:scale(.92)}
+.v2-amt{display:inline-block;margin-top:4px;padding:3px 12px;border-radius:999px;background:var(--at);color:var(--ad);font-size:13px}
+.qv{display:grid;gap:12px}
+.qv .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.qv .big{font-size:26px;color:#0F1E1B}.qv .big small{font-size:14px;color:#52626A}
+.qv .bar{height:10px;border-radius:99px;background:#E6ECF2;overflow:hidden}.qv .bar i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.qv .tg{background:var(--at);border-radius:16px;padding:12px 14px;color:var(--ad);line-height:1.8;font-size:14.5px}
+.qv .tg b{font-size:17px}
+.qv .fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qv label{display:block;font-size:13.5px;color:#52626A;margin-bottom:6px}
+.qv input{width:100%;box-sizing:border-box;height:54px;border:1.5px solid #D5DDE5;border-radius:14px;text-align:center;font:inherit;font-size:22px;background:#fff;color:#0F1E1B}
+.qv input:focus{outline:3px solid #D7D9FA;border-color:var(--ac)}
+.qv .pv{font-size:13.5px;color:#52626A;text-align:center;min-height:22px;line-height:1.6}
+.qv .sv{height:52px;border:0;border-radius:16px;background:var(--ac);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.qv .er{color:#BE123C;font-size:13px;min-height:0}
+.qv ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.qv li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #E6ECF2;border-radius:14px;background:#fff;font-size:14px}
+.qv li span{flex:1}.qv li small{display:block;color:#52626A;font-size:12.5px}
+.qv li button{border:1px solid #F5C2CC;background:#FFF1F4;color:#BE123C;border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.rp2 .dl{display:grid;gap:10px}.rp2 .dl .m{border:1px solid #E6ECF2;border-radius:14px;padding:10px 12px}
+.rp2 .dl .m b{font-size:15px;display:block;margin-bottom:8px}
+.rp2 .dl .g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.rp2 .dl .g div{border-radius:10px;background:#F3F6FA;padding:5px 0;font-size:15px;color:#0F1E1B}.rp2 .dl .g div.z{color:#9AA7AD}.rp2 .dl .g div.on{background:#D3EFE2;color:#095C44}
+.rp2 .dl .g small{display:block;font-size:10.5px;color:#52626A}
+`;
+  document.head.appendChild(st);
+})();
+const _wa4 = wardArticle;
+const isStepped = a => a.type === 'counter' && a.max_val == null && (a.target_count || 0) < 100;
+const rak = n => n2a(n) + ' ' + (n >= 3 && n <= 10 ? 'ركعات' : 'ركعة');
+const qNeedPages = a => a._half ? 10 : (a.quran_unit === 'pages' ? (a.quran_parts || 1) : (a.quran_parts || 1) * 20);
+wardArticle = function (a) {
+  const stt = actState(a, ctx.day), done = stt.done, ic = iconFor(a);
+  const tag = t => `<span class="v2-tag">${t}</span>`;
+  const head = (right, tg, sub) => `<div class="v2-act-h"><span class="v2-ico"><i class="${ic}"></i></span><div class="v2-act-t"><h3>${esc(a.title)}</h3>${tg || ''}${a.description ? `<p>${esc(a.description)}</p>` : ''}${sub || ''}</div>${right || ''}</div>`;
+  const wrap = body => `<article class="v2-act ${done ? 'done' : ''}">${body}</article>`;
+  if (a.type === 'toggle') {
+    const wit = /وتر/.test(a.title || '');
+    const sub = wit ? `<span class="v2-amt num">${rak(1)}</span>` : `<p>إتمام مرة واحدة${done ? ' · مكتمل' : ''}</p>`;
+    return wrap(head(`<button type="button" class="v2-chk ${done ? 'on' : ''}" data-a="${a.id}" data-k="t" aria-pressed="${done}" aria-label="${esc(a.title)}"><i class="ri-check-line"></i></button>`, '', sub));
+  }
+  if (isStepped(a)) {
+    const t = a.target_count || 1;
+    return wrap(head(`<button type="button" class="v2-chk ${done ? 'on' : ''}" data-a="${a.id}" data-k="s" aria-pressed="${done}" aria-label="${esc(a.title)}"><i class="ri-check-line"></i></button>`, '', `<span class="v2-amt num">${rak(t)}${done ? ' · تم' : ''}</span><p>المطلوب في مرحلتك</p>`));
+  }
+  if (a.type === 'quran') {
+    const np = qNeedPages(a), parts = a._half ? 'نصف جزء' : (a.quran_unit === 'pages' ? n2a(a.quran_parts || 1) + ' صفحات' : (a.quran_parts === 1 ? 'جزء واحد' : a.quran_parts === 2 ? 'جزءان' : n2a(a.quran_parts) + ' أجزاء'));
+    return wrap(head('', '', `<span class="v2-amt num">${parts} · ${n2a(np)} صفحة</span>`) + '<div id="qp"></div>');
+  }
+  return _wa4(a);
+};
+/* page-based quran */
+const qpAbSA = ab => { const s = qIdx(QOFF, ab) + 1; return { s, a: ab - QOFF[s - 1] + 1 }; };
+const qpRange = r => [qPage(qAbs(r.surah, r.from_ayah)), qPage(qAbs(r.surah, r.to_ayah))];
+const qpDayPages = reads => { const set = new Set(); reads.forEach(r => { const [x, y] = qpRange(r); for (let p = x; p <= y; p++) set.add(p); }); return set; };
+async function qSync(a) {
+  const R = ctx.qr, td = today(), pg = qpDayPages(R.reads.filter(r => r.read_date === td)).size, unit = a._half ? 10 : (a.quran_unit === 'pages' ? 1 : 20), total = a._half ? 1 : (a.quran_parts || 1);
+  const n = Math.min(total, Math.floor(pg / unit)), done = n >= total, day = ctx.day;
+  day.parts = day.parts.filter(p => p.activity_id !== a.id).concat(Array.from({ length: n }, (_, i) => ({ activity_id: a.id, part_index: i, completed: true })));
+  const l = day.logs.find(x => x.activity_id === a.id); if (l) { l.completed = done; l.counter_value = 0; } else day.logs.push({ activity_id: a.id, completed: done, counter_value: 0 });
+  await del('wird_part_logs', `member_id=eq.${me.id}&activity_id=eq.${a.id}&log_date=eq.${td}`);
+  for (let i = 0; i < n; i++) await api('/rest/v1/wird_part_logs?on_conflict=member_id,activity_id,log_date,part_index', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: { tenant_id: TENANT, member_id: me.id, activity_id: a.id, log_date: td, part_index: i, completed: true } });
+  await setLog(a, done, 0);
+  return { pg, done };
+}
+function qStatusHtml(a) { return ''; }
+function qpPaint() {
+  const box = document.getElementById('qp'); if (!box || !ctx.qr) return;
+  const qa = ctx.acts.find(x => x.type === 'quran'), R = ctx.qr, reads = R.reads, td = today();
+  const need = qNeedPages(qa), todayR = reads.filter(r => r.read_date === td), pg = qpDayPages(todayR).size, pct0 = Math.min(100, Math.round(pg / need * 100));
+  const prior = reads.find(r => r.read_date < td), ds = prior ? Math.min(604, qpRange(prior)[1] + 1) : 1, te = Math.min(604, ds + need - 1);
+  const maxToday = todayR.length ? Math.max(...todayR.map(r => qpRange(r)[1])) : 0;
+  const defF = todayR.length ? Math.min(604, maxToday + 1) : ds, defT = Math.min(604, defF + Math.max(1, need - pg) - 1);
+  const sel = R.sel || (R.sel = { f: defF, t: defT });
+  const nameAt = p => { const x = qpAbSA(QPG[p - 1]); return 'سورة ' + SURAH[x.s - 1][0] + ' آية ' + n2a(x.a); };
+  const groups = []; todayR.slice().sort((x, y) => String(x.created_at).localeCompare(String(y.created_at))).forEach(r => { const g = groups[groups.length - 1]; if (g && g.at === r.created_at) g.rows.push(r); else groups.push({ at: r.created_at, rows: [r] }); });
+  const gl = groups.map(g => { const ps = g.rows.map(qpRange), a1 = Math.min(...ps.map(x => x[0])), b1 = Math.max(...ps.map(x => x[1])); return `<li><span>من صفحة ${n2a(a1)} إلى صفحة ${n2a(b1)}<small>${n2a(b1 - a1 + 1)} صفحة</small></span><button type="button" data-qdel="${g.rows.map(r => r.id).join(',')}">حذف</button></li>`; }).join('');
+  box.innerHTML = `<div class="qv"><div class="top"><div class="big num">${n2a(pg)}<small> من ${n2a(need)} صفحة</small></div><span class="v2-sub num">${pct0 >= 100 ? 'مكتمل' : 'بقي ' + n2a(Math.max(0, need - pg)) + ' صفحة'}</span></div>
+<div class="bar"><i style="width:${pct0}%"></i></div>
+<div class="tg">المطلوب اليوم: من صفحة <b class="num">${n2a(ds)}</b> إلى صفحة <b class="num">${n2a(te)}</b><br><span class="num">تبدأ من ${nameAt(ds)}</span></div>
+<div class="fr"><div><label for="qf">من صفحة</label><input id="qf" type="number" inputmode="numeric" min="1" max="604" value="${sel.f}"></div><div><label for="qt">إلى صفحة</label><input id="qt" type="number" inputmode="numeric" min="1" max="604" value="${sel.t}"></div></div>
+<div class="pv num" id="qpv"></div><button type="button" class="sv" id="qsv">سجّل القراءة</button><div class="er" id="qe"></div>
+${gl ? `<ul>${gl}</ul>` : ''}</div>`;
+  const qf = document.getElementById('qf'), qt = document.getElementById('qt');
+  const ok = () => { const f = Math.round(+qf.value), t = Math.round(+qt.value); return f >= 1 && t >= f && t <= 604 ? [f, t] : null; };
+  const pv = () => { const r = ok(); sel.f = qf.value; sel.t = qt.value; document.getElementById('qpv').textContent = r ? `${nameAt(r[0])} ← إلى نهاية صفحة ${n2a(r[1])} · ${n2a(r[1] - r[0] + 1)} صفحة` : ''; }; qf.oninput = pv; qt.oninput = pv; pv();
+  document.getElementById('qsv').onclick = async () => {
+    const r = ok(), e = document.getElementById('qe'); if (!r) { e.textContent = 'اكتب رقم صفحة البداية أقل من أو تساوي صفحة النهاية (من ١ إلى ٦٠٤).'; return; }
+    const ab1 = QPG[r[0] - 1], ab2 = (r[1] < 604 ? QPG[r[1]] : 6236) - 1, s1 = qpAbSA(ab1), s2 = qpAbSA(ab2), rows = [];
+    for (let s = s1.s; s <= s2.s; s++) rows.push({ tenant_id: TENANT, member_id: me.id, read_date: td, surah: s, from_ayah: s === s1.s ? s1.a : 1, to_ayah: s === s2.s ? s2.a : SURAH[s - 1][1] });
+    try { await ins('quran_reads', rows); R.sel = null; await qpLoad(); await qSync(qa); if (ctx.wardPaint) ctx.wardPaint(); toast('تم الحفظ'); } catch (er) { toast('تعذّر الحفظ: ' + errAr(er)); }
+  };
+  box.querySelectorAll('[data-qdel]').forEach(b => b.onclick = async () => { try { await del('quran_reads', 'id=in.(' + b.dataset.qdel + ')'); R.sel = null; await qpLoad(); await qSync(qa); if (ctx.wardPaint) ctx.wardPaint(); } catch (er) { toast('تعذّر الحذف'); } });
+}
+/* nav + reports */
+const _st4 = sheikhTabs;
+sheikhTabs = function (a) { if (a === '/sheikh/reports') return ''; return _st4(a).replace(/<a class="chip [^"]*" href="#\/sheikh\/reports">.*?<\/a>/, ''); };
+const _vr4 = viewReports;
+viewReports = async function () {
+  await _vr4();
+  try {
+    const rp = document.querySelector('.rp2'); if (!rp) return;
+    const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(ymd(d)); }
+    const [members, acts, logs, parts] = await Promise.all([q('profiles', 'select=id,full_name,role&status=eq.active&order=full_name'), q('wird_activities', 'select=id,type&is_active=eq.true'), q('wird_logs', `select=member_id,activity_id,log_date,completed,counter_value&log_date=gte.${days[0]}&log_date=lte.${days[6]}&limit=20000`), q('wird_part_logs', `select=member_id,activity_id,log_date&completed=eq.true&log_date=gte.${days[0]}&log_date=lte.${days[6]}&limit=20000`)]);
+    let ms = members.filter(m => m.role === 'member'); if (!ms.length) ms = members;
+    const qset = new Set(acts.filter(a => a.type === 'quran').map(a => a.id));
+    const cnt = (m, d) => logs.filter(x => x.member_id === m.id && x.log_date === d && (x.completed || (+x.counter_value || 0) > 0) && !qset.has(x.activity_id)).length + parts.filter(x => x.member_id === m.id && x.log_date === d).length;
+    const html = `<section><h2>٤. سجل الورد اليومي</h2><p class="sub">عدد ما سجّله كل عضو في كل يوم، آخر ٧ أيام</p><div class="dl">${ms.map(m => `<div class="m"><b>${esc(m.full_name)}</b><div class="g">${days.map(d => { const c = cnt(m, d); return `<div class="${c ? 'on' : 'z'} num">${n2a(c)}<small>${n2a(+d.slice(8))}/${n2a(+d.slice(5, 7))}</small></div>`; }).join('')}</div></div>`).join('') || '<p class="sub">لا توجد بيانات بعد.</p>'}</div></section>`;
+    rp.insertAdjacentHTML('beforeend', html);
+  } catch (e) { }
+};
