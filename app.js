@@ -1077,7 +1077,7 @@ const RPCSS = `<style>
 .rv tr.sm td{background:#EAF6F0!important;font-weight:500;color:#0F172A}
 </style>`;
 async function viewReportsTbl(st) {
-  st = st || window.__rp || { mode: 'all', member: '', days: 'm', view: 'table' }; window.__rp = st;
+  st = st || window.__rp || { mode: 'member', member: '', days: 'm', view: 'table' }; window.__rp = st;
   let [members, acts0, swRows] = await Promise.all([q('profiles', 'select=id,full_name,stage_id,role&status=eq.active&order=full_name'), q('wird_activities', 'select=*&is_active=eq.true&order=order_index.asc'), q('stage_wird', 'select=*&limit=2000')]);
   { const only = members.filter(m => m.role === 'member'); if (only.length) members = only; }
   const FR = 'وليمة الجمعة';
@@ -1088,7 +1088,8 @@ async function viewReportsTbl(st) {
   const enabled = (uid, a) => { const sid = stOf(uid); if (!sid || !swRows.length) return true; const r = ov(uid, a); return r ? r.enabled : false; };
   const tdy = new Date(); tdy.setHours(12, 0, 0, 0);
   let dates = [];
-  if (st.days === 'm') { const h = hjDay(tdy), s0 = new Date(tdy); s0.setDate(s0.getDate() - (h - 1)); let prev = 0; for (let i = 0; i < 31; i++) { const d = new Date(s0); d.setDate(s0.getDate() + i); const x = hjDay(d); if (x < prev) break; prev = x; dates.push(d); } }
+  if (st.from && st.to && st.from <= st.to) { for (let d = new Date(st.from + 'T12:00:00'); ymd(d) <= st.to && dates.length < 62; d.setDate(d.getDate() + 1)) dates.push(new Date(d)); }
+  else if (st.days === 'm') { const h = hjDay(tdy), s0 = new Date(tdy); s0.setDate(s0.getDate() - (h - 1)); let prev = 0; for (let i = 0; i < 31; i++) { const d = new Date(s0); d.setDate(s0.getDate() + i); const x = hjDay(d); if (x < prev) break; prev = x; dates.push(d); } }
   else { for (let i = +st.days - 1; i >= 0; i--) { const d = new Date(tdy); d.setDate(tdy.getDate() - i); dates.push(d); } }
   const ds = dates.map(ymd), f = ds[0], t = ds[ds.length - 1];
   const [logs, parts] = await Promise.all([q('wird_logs', `select=member_id,activity_id,log_date,completed,counter_value&log_date=gte.${f}&log_date=lte.${t}&limit=20000`), q('wird_part_logs', `select=member_id,activity_id,log_date,part_index&completed=eq.true&log_date=gte.${f}&log_date=lte.${t}&limit=20000`)]);
@@ -1115,7 +1116,7 @@ async function viewReportsTbl(st) {
     const isN = a.type === 'counter' && l && +l.counter_value, n = isN ? +l.counter_value : '';
     const mx = (ov(uid, a) || {}).max_val != null ? ov(uid, a).max_val : a.max_val, pk = mx != null && l && +l.counter_value > mx;
     if (a.type === 'counter' && mx != null && l && +l.counter_value > 0) { const g = +l.counter_value <= mx; return `<td class="${g ? 'ok' : 'no'} ${fr}" data-k="${g ? 'ok' : 'no'}" data-t="1" style="font-weight:500;color:${g ? '#0B7A5A' : '#b0524c'}">${n2a(+l.counter_value)}</td>`; }
-    return `<td class="${ok ? 'ok' : 'no'} ${pk ? 'pk' : ''} ${fr}" data-k="${ok ? 'ok' : 'no'}" data-n="${n}">${ok ? '✓' : '–'}${n !== '' ? `<small>${n2a(n)}</small>` : ''}</td>`;
+    return `<td class="${ok ? 'ok' : 'no'} ${pk ? 'pk' : ''} ${fr}" data-k="${ok ? 'ok' : 'no'}" data-n="${n}">${ok ? '✓' : '✗'}${n !== '' ? `<small>${n2a(n)}</small>` : ''}</td>`;
   };
   const stat = (uid, list) => list.map(a => {
     if (!enabled(uid, a)) return { dn: 0, du: 0, off: true };
@@ -1160,12 +1161,13 @@ async function viewReportsTbl(st) {
   const rank = fajr ? `<section class="panel"><b style="font-size:12.5px"><i class="ri-trophy-line"></i> ترتيب صلاة الفجر</b>${rk.map((x, i) => `<div class="rw" style="padding:8px 0;border-top:1px solid oklch(var(--background-200));margin-top:${i ? 0 : 8}px"><span style="font-size:12px"><b style="display:inline-block;width:22px;color:oklch(var(--primary-700))">${n2a(i + 1)}</b>${esc(x.n)}</span><span class="bd ${x.c ? '' : 'w'}">${n2a(x.c)} / ${n2a(x.u)}</span></div>`).join('')}</section>` : '';
   const who = st.mode === 'member' ? (members.find(m => m.id === st.member) || {}).full_name || '' : 'كل أعضاء الحلقة';
   window.__rpData = { who, title: 'متابعة شهر ' + hjTitle(tdy) + ' هـ', from: f, to: t };
-  tblOut(tblIn('/sheikh/reports', 'التقارير', `${RPCSS}<div class="rv"><section class="panel" style="margin-top:14px"><div class="pills" style="margin:0"><button class="pl ${st.mode === 'member' ? 'on' : ''}" data-m="member"><i class="ri-user-line"></i>عضو واحد</button>${st.mode === 'member' ? `<button class="pl ${dayMode ? 'on' : ''}" data-vw="day"><i class="ri-calendar-todo-line"></i>يوم بيوم</button><button class="pl ${!dayMode ? 'on' : ''}" data-vw="table"><i class="ri-table-line"></i>الجدول</button>` : ''}<button class="pl ${st.mode === 'group' ? 'on' : ''}" data-m="group"><i class="ri-group-line"></i>الحلقة كلها</button></div>${st.mode === 'member' ? `<select class="it" id="rm" style="margin-top:10px">${members.map(m => `<option value="${m.id}" ${m.id === st.member ? 'selected' : ''}>${esc(m.full_name)}</option>`).join('')}</select>` : ''}<select class="it" id="rd" style="margin-top:10px"><option value="m" ${st.days === 'm' ? 'selected' : ''}>الشهر الهجري الحالي (${esc(hjTitle(tdy))})</option>${[7, 14, 30].map(n => `<option value="${n}" ${st.days === n ? 'selected' : ''}>آخر ${n2a(n)} يومًا</option>`).join('')}</select><div class="rw" style="margin-top:12px;gap:8px"><button class="btn1" style="flex:1" id="xpdf"><i class="ri-file-pdf-2-line"></i>تصدير PDF</button><button class="btn1 sec" style="flex:1" id="xpng"><i class="ri-image-line"></i>تصدير صورة</button></div></section>
+  tblOut(tblIn('/sheikh/reports', 'التقارير', `${RPCSS}<div class="rv"><section class="panel" style="margin-top:14px"><div class="pills" style="margin:0"><button class="pl ${st.mode === 'member' ? 'on' : ''}" data-m="member"><i class="ri-user-line"></i>عضو واحد</button>${st.mode === 'member' ? `<button class="pl ${dayMode ? 'on' : ''}" data-vw="day"><i class="ri-calendar-todo-line"></i>يوم بيوم</button><button class="pl ${!dayMode ? 'on' : ''}" data-vw="table"><i class="ri-table-line"></i>الجدول</button>` : ''}<button class="pl ${st.mode === 'group' ? 'on' : ''}" data-m="group"><i class="ri-group-line"></i>الحلقة كلها</button></div>${st.mode === 'member' ? `<select class="it" id="rm" style="margin-top:10px">${members.map(m => `<option value="${m.id}" ${m.id === st.member ? 'selected' : ''}>${esc(m.full_name)}</option>`).join('')}</select>` : ''}<select class="it" id="rd" style="margin-top:10px"><option value="m" ${st.days === 'm' ? 'selected' : ''}>الشهر الهجري الحالي (${esc(hjTitle(tdy))})</option>${[7, 14, 30].map(n => `<option value="${n}" ${st.days === n ? 'selected' : ''}>آخر ${n2a(n)} يومًا</option>`).join('')}</select><div style="display:flex;gap:8px;margin-top:10px"><label style="flex:1;font-size:12.5px;color:#52626A">من<input type="date" id="rfrom" value="${st.from || ''}" style="width:100%;box-sizing:border-box;height:44px;border:1.5px solid #D5DDE5;border-radius:12px;padding:0 8px;font:inherit"></label><label style="flex:1;font-size:12.5px;color:#52626A">إلى<input type="date" id="rto" value="${st.to || ''}" style="width:100%;box-sizing:border-box;height:44px;border:1.5px solid #D5DDE5;border-radius:12px;padding:0 8px;font:inherit"></label></div><div class="rw" style="margin-top:12px;gap:8px"><button class="btn1" style="flex:1" id="xpdf"><i class="ri-file-pdf-2-line"></i>تصدير PDF</button><button class="btn1 sec" style="flex:1" id="xpng"><i class="ri-image-line"></i>تصدير صورة</button></div></section>
 ${members.length ? `<div style="margin:14px 2px 4px;font-weight:500;font-size:12.5px">${esc(window.__rpData.title)} · ${esc(who)}</div>${dayHtml}${dayMode ? '' : `<div class="tw main">${tblMain || '<div class="em">لا توجد أوراد لهذه المرحلة.</div>'}</div>`}${(dayMode ? [] : SECS).map(x => `<section class="rsec" data-sec="${x.id}"><div style="margin:16px 2px 4px;font-weight:500;font-size:12.5px">${x.title}</div><div class="tw main ${x.id}">${x.html}</div></section>`).join('')}${pctBox}${rank}` : emptyBox('ri-file-chart-line', 'لا يوجد أعضاء مفعّلون', 'تظهر التقارير بعد تفعيل الأعضاء وتسجيلهم.')}</div>`, 'جدول تلقائي بعلامات ✓ و – من التسجيلات الفعلية فقط. الخانة الفارغة = غير مستحقة أو لم يحن يومها أو ليست في مرحلة العضو.'));
   bindRefresh(() => viewReportsTbl(st));
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.mode = b.dataset.m; viewReportsTbl(st); });
   const rm = document.getElementById('rm'); if (rm) rm.onchange = e => { st.member = e.target.value; viewReportsTbl(st); };
-  document.getElementById('rd').onchange = e => { st.days = e.target.value === 'm' ? 'm' : +e.target.value; viewReportsTbl(st); };
+  { const a = document.getElementById('rfrom'), b = document.getElementById('rto'); const go2 = () => { if (a.value && b.value) { st.from = a.value; st.to = b.value; viewReportsTbl(st); } }; a.onchange = go2; b.onchange = go2; }
+  document.getElementById('rd').onchange = e => { st.from = st.to = null; st.days = e.target.value === 'm' ? 'm' : +e.target.value; viewReportsTbl(st); };
   document.querySelectorAll('[data-vw]').forEach(b => b.onclick = () => { st.view = b.dataset.vw; viewReportsTbl(st); });
   document.querySelectorAll('[data-dy]').forEach(b => b.onclick = () => { st.day = b.dataset.dy; viewReportsTbl(st); });
   const needT = async fn => { if (dayMode) { st.view = 'table'; await viewReportsTbl(st); } fn(); };
@@ -1705,7 +1707,7 @@ async function viewCompete() {
   document.getElementById('cpm').onchange = e => { window.__cpm = +e.target.value; viewCompete(); };
 }
 function cpLink() { return `<a class="cp-lnk" href="#/compete"><span class="ic"><i class="ri-trophy-line"></i></span><span><b>المنافسة</b><small>ترتيب الأعضاء ونسبة تسجيلهم هذا الشهر</small></span></a>`; }
-(function () { const st = document.createElement('style'); st.textContent = `.rv td.no,.rv td[data-k=no]{background:transparent!important;color:#94A3B8!important}.rv td.na{background:#F6F8F7!important}`; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = `.rv td.no,.rv td[data-k=no]{background:transparent!important;color:#DC2626!important}.rv td.ok{color:#16A34A!important}.rv td.na{background:#F6F8F7!important}`; document.head.appendChild(st); })();
 
 /* ---- roles, nav, presence ---- */
 V2_ICONS['/compete'] = 'ri-trophy-line';
@@ -1743,3 +1745,28 @@ function v2Nav(all) {
   };
   new MutationObserver(ensure).observe($app, { childList: true });
 })();
+
+/* ---- المنافسة v2 ---- */
+(function () { const st = document.createElement('style'); st.textContent = `.pd{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin-bottom:6px}.pd .c{background:#fff;border:1.5px solid #B7E1CE;border-radius:20px;padding:14px 8px;text-align:center;display:grid;gap:4px;justify-items:center}.pd .c.f{background:linear-gradient(160deg,#0C6048,#07422F);color:#fff;border:0;padding:20px 8px;box-shadow:0 14px 30px rgba(6,56,42,.28)}.pd .c .m{width:42px;height:42px;border-radius:50%;background:#EAF6F0;color:#095C44;display:flex;align-items:center;justify-content:center;font-size:20px}.pd .c.f .m{width:52px;height:52px;background:#fff;color:#0B7A5A;font-size:28px}.pd .c b{font-size:14px;font-weight:500;line-height:1.5}.pd .c small{font-size:12.5px;opacity:.85}.lb h3{font-size:15.5px;font-weight:500;margin:0 0 6px;display:flex;align-items:center;gap:8px}.lb h3 i{color:#0B7A5A}.lb .r{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #E6ECF2;font-size:14.5px}.lb .r:first-of-type{border-top:0}.lb .r span:last-child{color:#095C44}`; document.head.appendChild(st); })();
+async function viewCompete() {
+  const starts = hjMonthStarts(6), k = Math.min(Math.max(+(window.__cpm || 0), 0), starts.length - 1); window.__cpm = k;
+  const s0 = starts[k], nxt = new Date(s0); nxt.setDate(nxt.getDate() + 29); while (hjDay(nxt) > 1 || nxt <= s0) nxt.setDate(nxt.getDate() + 1);
+  const tdy = new Date(), endD = new Date(Math.min(nxt.getTime() - 864e5, tdy.getTime())), f = ymd(s0), t = ymd(endD), elapsed = Math.max(1, Math.round((endD - s0) / 864e5) + 1);
+  let members = [], acts = [], sw = [], logs = [], parts = [];
+  try { [members, acts, sw, logs, parts] = await Promise.all([q('profiles', 'select=id,full_name,role,stage_id&status=eq.active&order=full_name'), q('wird_activities', 'select=id,title,type,day_rule&is_active=eq.true'), q('stage_wird', 'select=stage_id,activity_id,enabled&limit=2000'), q('wird_logs', `select=member_id,activity_id,log_date,completed,counter_value&log_date=gte.${f}&log_date=lte.${t}&limit=30000`), q('wird_part_logs', `select=member_id,activity_id,log_date&completed=eq.true&log_date=gte.${f}&log_date=lte.${t}&limit=30000`)]); } catch (e) { }
+  { const only = members.filter(m => m.role === 'member'); if (only.length) members = only; }
+  const day = acts.filter(a => a.day_rule !== 'fri' && a.day_rule !== 'fast' && a.type !== 'quran'), dset = new Set(day.map(a => a.id)), swm = {}; sw.forEach(r => swm[r.stage_id + '|' + r.activity_id] = r.enabled);
+  const fajr = acts.find(a => a.title === 'الفجر'), good = x => x.completed || (+x.counter_value || 0) > 0;
+  const rows = members.map(m => {
+    const en = day.filter(a => !m.stage_id || !sw.length || swm[m.stage_id + '|' + a.id]).length, L = logs.filter(x => x.member_id === m.id && good(x)), P = parts.filter(x => x.member_id === m.id && dset.has(x.activity_id));
+    const c = L.filter(x => dset.has(x.activity_id)).length + P.length, fj = fajr ? L.filter(x => x.activity_id === fajr.id).length : 0, dd = new Set(L.map(x => x.log_date).concat(P.map(x => x.log_date))).size;
+    return { n: m.full_name, c, fj, dd, p: Math.min(100, Math.round(c / Math.max(1, en * elapsed) * 100)) };
+  }).sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'ar'));
+  const sh = n => (n || '').trim().split(/\s+/).slice(0, 2).join(' ');
+  const pod = rows.slice(0, 3), card = (r, i) => r ? `<div class="c ${i === 0 ? 'f' : ''}"><span class="m num">${i === 0 ? '<i class="ri-vip-crown-2-fill"></i>' : n2a(i + 1)}</span><b>${esc(sh(r.n))}</b><small class="num">${n2a(r.c)} عبادة</small></div>` : '<div></div>';
+  const podium = rows.length ? `<div class="pd">${card(pod[1], 1)}${card(pod[0], 0)}${card(pod[2], 2)}</div>` : '';
+  const rest = rows.slice(3).map((r, i) => `<div class="cp-row"><span class="cp-no num">${n2a(i + 4)}</span><span class="cp-nm">${esc(r.n)} <i class="ri-star-line"></i></span><span class="cp-n num">${n2a(r.c)} <small style="font-size:12px;color:#52626A">عبادة · ${n2a(r.p)}٪</small></span><span class="cp-bar"><i style="width:${r.p}%"></i></span></div>`).join('');
+  const lb = (ic, title, key, unit) => `<section class="v2-card lb"><h3><i class="${ic}"></i>${title}</h3>${[...rows].sort((a, b) => b[key] - a[key]).slice(0, 3).map((r, i) => `<div class="r"><span>${n2a(i + 1)}. ${esc(sh(r.n))}</span><span class="num">${n2a(r[key])} ${unit}</span></div>`).join('') || '<p class="v2-sub">لا توجد بيانات بعد.</p>'}</section>`;
+  draw(`${whiteBanner()}<section class="v2-card"><h1 class="v2-h1">المنافسة</h1><p class="v2-sub" style="margin-top:6px">ترتيب الأعضاء بعدد ما سجّلوه من أوراد في الشهر</p><select id="cpm" class="cp-sel">${starts.map((d, i) => `<option value="${i}" ${i === k ? 'selected' : ''}>${esc(hjTitle(d))}</option>`).join('')}</select></section>${podium}${rest ? `<section class="v2-card">${rest}</section>` : ''}${rows.length ? '' : '<section class="v2-card"><p class="v2-sub">لا توجد بيانات بعد.</p></section>'}${lb('ri-sun-foggy-line', 'الأكثر التزامًا بالفجر', 'fj', 'يوم')}${lb('ri-calendar-check-line', 'الأكثر حضورًا', 'dd', 'يوم')}${lb('ri-star-line', 'الأكثر عبادات', 'c', 'عبادة')}`);
+  document.getElementById('cpm').onchange = e => { window.__cpm = +e.target.value; viewCompete(); };
+}
