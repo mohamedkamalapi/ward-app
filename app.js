@@ -1369,7 +1369,7 @@ async function viewHome() {
   const [acts, day] = await Promise.all([loadMyActs(), loadDay(me.id, today())]);
   const [st, active] = await Promise.all([stats(acts), activeCount()]);
   const states = acts.map(a => [a, actState(a, day)]), total = acts.length, done = states.filter(s => s[1].done).length, left = states.filter(s => !s[1].done);
-  const nm = (me.full_name || '').trim().split(/\s+/)[0] || ''; let stN = '—', grN = '', allSt = []; try { allSt = await q('stages', 'select=id,name,order_index&order=order_index.asc'); } catch (e) { } try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || '—'; } catch (e) { } try { if (me.group_id) grN = ((await q('tarbiyah_groups', 'select=name&id=eq.' + me.group_id))[0] || {}).name || ''; } catch (e) { }
+  const nm = (me.full_name || '').trim().split(/\s+/)[0] || ''; let stN = '—', grN = '', allSt = []; try { allSt = await q('stages', 'select=id,name,order_index&order=order_index.asc'); } catch (e) { } try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || '—'; } catch (e) { } try { if (me.group_id) grN = ((await q('tarbiyah_groups', 'select=name&id=eq.' + me.group_id))[0] || {}).name || ''; } catch (e) { } let rgM = await myRoster(); if (rgM) grN = rgM.name + (rgM.leader ? ' · قائد المجموعة' : '');
   const d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
   const stat = (ic, v, l) => `<div class="v2-stat"><i class="${ic}"></i><b class="num">${v}</b><span>${l}</span></div>`;
   const qk = (h, ic, t) => `<a class="v2-q" href="#${h}"><span class="ic"><i class="${ic}"></i></span>${t}</a>`;
@@ -1823,6 +1823,8 @@ async function viewReportsTbl(st) {
 }
 (function () { const st = document.createElement('style'); st.textContent = `.pd .c.f .m i,.cp-row.one .cp-no i{color:#E0A800!important}.pd .c.f .m{background:#fff!important}.cp-row.one .cp-no{background:#fff!important;border:1.5px solid #E0A800}`; document.head.appendChild(st); })();
 
+
+async function myRoster() { try { const r = (await q('roster_members', 'select=group_id,is_leader&user_id=eq.' + me.id + '&limit=1'))[0]; if (!r) return null; const g = (await q('roster_groups', 'select=name&id=eq.' + r.group_id))[0]; return { name: g ? g.name : '', leader: !!r.is_leader }; } catch (e) { return null; } }
 /* ---- staff home hero ---- */
 {
   const _vs7 = viewSheikh;
@@ -1832,8 +1834,9 @@ async function viewReportsTbl(st) {
       if (!window.__home) return; const m = document.querySelector('.v2-main'); if (!m || m.querySelector('.v2-hero')) return;
       const [ms, lg] = await Promise.all([q('profiles', 'select=id&role=eq.member&status=eq.active'), q('wird_logs', `select=member_id&log_date=eq.${today()}&completed=eq.true&limit=5000`)]);
       let stN = ''; try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || ''; } catch (e) { }
+      const rg = await myRoster(); const chipT = (me.role === 'super_admin' && stN) ? [stN, rg && rg.name, rg && rg.leader && 'قائد المجموعة'].filter(Boolean).join(' · ') : [ROLE_AR[me.role] || '', stN, rg && rg.name, rg && rg.leader && 'قائد المجموعة'].filter(Boolean).join(' · ');
       const tot = ms.length, done = new Set(lg.map(x => x.member_id).filter(i => ms.some(m => m.id === i))).size, nm = (me.full_name || '').trim().split(/\s+/)[0] || '', d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
-      m.insertAdjacentHTML('afterbegin', `<section class="v2-hero" style="margin-bottom:14px"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(ROLE_AR[me.role] || '')}${stN ? ' · ' + esc(stN) : ''}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">متابعة اليوم: ${n2a(done)} من ${n2a(tot)} أعضاء سجّلوا ورد اليوم.</p><div class="v2-hero-row">${v2Ring(done, Math.max(tot, 1), '#fff', 'rgba(255,255,255,.22)', `<b class="num" style="font-size:22px">${n2a(done)}<span style="font-size:13px;opacity:.8">/${n2a(tot)}</span></b><small>سجّلوا اليوم</small>`)}<div id="live" class="live" style="background:rgba(255,255,255,.14);color:#fff;margin:0"></div></div>${me.role === 'super_admin' ? '<div class="v2-hbtns"><a class="v2-btn g" href="#/ward" style="text-decoration:none;display:flex;align-items:center;justify-content:center">وردي</a></div>' : ''}<div class="v2-hfoot"><span>${hij}</span></div></section>`);
+      m.insertAdjacentHTML('afterbegin', `<section class="v2-hero" style="margin-bottom:14px"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(chipT)}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">متابعة اليوم: ${n2a(done)} من ${n2a(tot)} أعضاء سجّلوا ورد اليوم.</p><div class="v2-hero-row">${v2Ring(done, Math.max(tot, 1), '#fff', 'rgba(255,255,255,.22)', `<b class="num" style="font-size:22px">${n2a(done)}<span style="font-size:13px;opacity:.8">/${n2a(tot)}</span></b><small>سجّلوا اليوم</small>`)}<div id="live" class="live" style="background:rgba(255,255,255,.14);color:#fff;margin:0"></div></div>${me.role === 'super_admin' ? '<div class="v2-hbtns"><a class="v2-btn g" href="#/ward" style="text-decoration:none;display:flex;align-items:center;justify-content:center">وردي</a></div>' : ''}<div class="v2-hfoot"><span>${hij}</span></div></section>`);
       if (window.__cnt) window.__cnt();
     } catch (e) { console.error(e); }
   };
