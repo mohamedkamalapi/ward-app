@@ -412,7 +412,7 @@ input,select,textarea{font-size:14px}
 /* ---------- data shared ---------- */
 async function loadActivities() { return await q('wird_activities', 'select=*&is_active=eq.true&order=order_index.asc,created_at.asc'); }
 async function loadMyActs() {
-  const acts0 = await loadActivities(), FM = !!window.__fri, fl = l => l.filter(a => FM ? a.day_rule === 'fri' : a.day_rule !== 'fri'); if (!me.stage_id) return fl(acts0);
+  const acts0 = await loadActivities(); window.__friHas = acts0.some(a => a.day_rule === 'fri'); const FM = !!window.__fri, fl = l => l.filter(a => FM ? a.day_rule === 'fri' : a.day_rule !== 'fri'); if (!me.stage_id) return fl(acts0);
   const sw = await q('stage_wird', 'select=*&stage_id=eq.' + me.stage_id + '&limit=500'); if (!sw.length) return fl(acts0);
   const m = {}; sw.forEach(r => m[r.activity_id] = r); const now = new Date(), w = now.getDay(), hd = hjDay(now), out = [];
   acts0.forEach(a => {
@@ -1670,7 +1670,7 @@ function friWindow() {
 }
 function friDate() { const n = new Date(); if (n.getDay() === 4) n.setDate(n.getDate() + 1); return ymd(n); }
 function friBanner() {
-  if (!friWindow()) return '';
+  if (!friWindow() || window.__friHas === false) return '';
   return `<a href="#/friday" class="fri-b"><span class="ic"><i class="ri-moon-clear-line"></i></span><span class="t"><b>وليمة الجمعة</b><small>الكهف، ساعة الإجابة والصلاة على النبي. اضغط للتسجيل</small></span><i class="ri-arrow-left-s-line"></i></a>`;
 }
 (function () { const st = document.createElement('style'); st.textContent = `.fri-b{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #0B7A5A;border-radius:20px;padding:12px 14px;text-decoration:none;color:#0F1E1B;box-shadow:0 10px 24px rgba(11,122,90,.18);margin-bottom:14px}.fri-b .ic{width:44px;height:44px;border-radius:14px;background:#0B7A5A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px}.fri-b .t{flex:1;display:grid;gap:2px}.fri-b b{font-size:15.5px;font-weight:500;color:#095C44}.fri-b small{font-size:12.5px;color:#52626A;line-height:1.6}.fri-b>i{font-size:22px;color:#0B7A5A}`; document.head.appendChild(st); })();
@@ -1793,14 +1793,14 @@ async function viewReportsTbl(st) {
   const got = {}; logs.forEach(l => { if (l.completed) got[l.activity_id + l.log_date] = 1; }); parts.forEach(p => { got[p.activity_id + p.log_date] = 1; });
   const todayS = ymd(new Date()), DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], tot = mine.map(() => [0, 0]);
   const rows = dates.map(d => { const k = ymd(d), fr = d.getDay() === 5; return { fr, lab: `${n2a(d.getDate())}/${n2a(d.getMonth() + 1)} ${DN[d.getDay()]}`, c: mine.map((a, i) => { const ok = got[a.id + k]; if (a.day_rule === 'fri' && !fr) return null; if (a.day_rule === 'fast') { if (ok) { tot[i][0]++; tot[i][1]++; return 1; } return null; } if (k > todayS) return null; tot[i][1]++; if (ok) { tot[i][0]++; return 1; } return 0; }) }; });
-  const d = { acts: mine, rows, tot }; window.__rp3d = { d, name: m.full_name, from, to };
+  const d = { acts: mine, rows, tot }; window.__rp3d = { d, name: m.full_name, from, to, title: (st.from && st.to) ? `الورد: من ${from} إلى ${to}` : `الورد: شهر ${hjTitle(starts[Math.min(st.mi, starts.length - 1)])}` };
   const fi = mine.findIndex(a => a.title === 'الفجر'), fjTxt = fi >= 0 ? `الفجر: ${n2a(tot[fi][0])} من ${n2a(tot[fi][1])} يومًا` : '';
   host.innerHTML = `<div class="tc"><label>العضو<select id="r3m">${members.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${esc(x.full_name)}</option>`).join('')}</select></label><label>الشهر<select id="r3mi">${starts.map((s, i) => `<option value="${i}" ${!st.from && i === st.mi ? 'selected' : ''}>${esc(hjTitle(s))}</option>`).join('')}</select></label><div class="two"><label>من<input type="date" id="r3f" value="${from}"></label><label>إلى<input type="date" id="r3t" value="${to}"></label></div><div class="bt"><button class="p" id="r3pdf">تصدير PDF</button><button id="r3png">تصدير صورة</button></div></div><p class="v2-sub" style="margin:0 2px 8px">${esc(m.full_name)} · ${fjTxt}</p><div class="tw3">${rpHtml(d)}</div>`;
   document.getElementById('r3m').onchange = e => { st.member = e.target.value; viewReportsTbl(st); };
   document.getElementById('r3mi').onchange = e => { st.mi = +e.target.value; st.from = st.to = null; viewReportsTbl(st); };
   const g = () => { const a = document.getElementById('r3f').value, b = document.getElementById('r3t').value; if (a && b && a <= b) { st.from = a; st.to = b; viewReportsTbl(st); } };
   document.getElementById('r3f').onchange = g; document.getElementById('r3t').onchange = g;
-  const wrap = () => { const w = window.__rp3d; return `<div dir="rtl" style="background:#fff;padding:18px;width:max-content;font-family:inherit"><div style="display:flex;justify-content:space-between;gap:30px;align-items:center;margin-bottom:12px"><b style="font-size:20px;color:#095C44;font-weight:500">مُتَرَبِّي · متابعة الورد</b><span style="font-size:14px;color:#52626A">${esc(w.name)} · ${w.from} إلى ${w.to}</span></div>${rpHtml(w.d).replace('<table class="t3"', '<table class="t3 ex"')}</div>`; };
+  const wrap = () => { const w = window.__rp3d; return `<div dir="rtl" style="background:#fff;padding:26px;width:max-content"><div style="text-align:center;margin-bottom:16px"><div style="font-size:38px;color:#095C44;font-weight:500;line-height:1.5">${esc(w.name)}</div><div style="font-size:22px;color:#0F1E1B;font-weight:400">${esc(w.title)}</div><div style="font-size:14px;color:#52626A">مُتَرَبِّي · متابعة الورد</div></div>${rpHtml(w.d)}</div>`; };
   document.getElementById('r3png').onclick = async () => {
     try {
       toast('جارٍ تجهيز الصورة...');
@@ -1809,12 +1809,12 @@ async function viewReportsTbl(st) {
       const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-99999px;top:0;width:1600px;height:900px;border:0';
       fr.srcdoc = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap"><style>${css}</style></head><body>${wrap()}</body></html>`;
       document.body.appendChild(fr); await new Promise(r => { fr.onload = r; }); await new Promise(r => setTimeout(r, 900));
-      const cv = await window.html2canvas(fr.contentDocument.body, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1600 }); fr.remove();
+      const c0 = await window.html2canvas(fr.contentDocument.body, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1600 }); fr.remove(); const cv = document.createElement('canvas'); cv.width = 3508; cv.height = 2480; const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 3508, 2480); const k = Math.min(3508 / c0.width, 2480 / c0.height); cx.drawImage(c0, (3508 - c0.width * k) / 2, 0, c0.width * k, c0.height * k);
       window.__rpPng = cv.toDataURL('image/png'); const a = document.createElement('a'); a.href = window.__rpPng; a.download = 'wird-report.png'; document.body.appendChild(a); a.click(); a.remove(); toast('تم تجهيز الصورة');
     } catch (e) { toast('تعذّر تصدير الصورة'); }
   };
   document.getElementById('r3pdf').onclick = () => {
     const w = window.open('', '_blank'); if (!w) { toast('اسمح بالنوافذ المنبثقة للتصدير'); return; }
-    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الورد</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;margin:16px;color:#0F1E1B;font-weight:300}table{border-collapse:collapse;width:100%;font-size:12px}th{background:#0B7A5A;color:#fff;font-weight:400;padding:6px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #DCE9E2;text-align:center;padding:4px}td:first-child{text-align:right;background:#EAF6F0;-webkit-print-color-adjust:exact;print-color-adjust:exact}td.y{color:#16A34A}td.n{color:#DC2626}tr.fr td{background:#F4FBF7}tfoot td{background:#EAF6F0;color:#095C44}h2{color:#095C44;font-weight:500}@page{size:landscape;margin:10mm}</style></head><body><h2>مُتَرَبِّي · متابعة الورد</h2><p>${esc(window.__rp3d.name)} · ${window.__rp3d.from} إلى ${window.__rp3d.to}</p>${rpHtml(window.__rp3d.d)}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الورد</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;margin:16px;color:#0F1E1B;font-weight:300}table{border-collapse:collapse;width:100%;font-size:8px;table-layout:fixed}th{background:#0B7A5A;color:#fff;font-weight:400;padding:3px 1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #DCE9E2;text-align:center;padding:1px}td:first-child{text-align:right;background:#EAF6F0;-webkit-print-color-adjust:exact;print-color-adjust:exact}td.y{color:#16A34A}td.n{color:#DC2626}tr.fr td{background:#F4FBF7}tfoot td{background:#EAF6F0;color:#095C44}h2{color:#095C44;font-weight:500}@page{size:A4 landscape;margin:6mm}</style></head><body><div style="text-align:center;margin-bottom:8px"><div style="font-size:26px;color:#095C44;font-weight:500">${esc(window.__rp3d.name)}</div><div style="font-size:15px">${esc(window.__rp3d.title)}</div></div>${rpHtml(window.__rp3d.d)}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
   };
 }
