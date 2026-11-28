@@ -1805,9 +1805,11 @@ async function viewReportsTbl(st) {
     try {
       toast('جارٍ تجهيز الصورة...');
       if (!window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-99999px;top:0'; box.innerHTML = wrap(); document.body.appendChild(box);
-      box.querySelectorAll('th,td').forEach(c => { c.style.position = 'static'; });
-      const cv = await window.html2canvas(box.firstElementChild, { scale: 2, backgroundColor: '#ffffff' }); box.remove();
+      const css = `body{margin:0;background:#fff;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;font-weight:300;color:#0F1E1B}.t3{border-collapse:collapse;direction:rtl;font-size:14px}.t3 th{background:#0B7A5A;color:#fff;font-weight:400;padding:10px 12px;white-space:nowrap}.t3 td{text-align:center;padding:8px 12px;border-bottom:1px solid #DCE9E2;font-size:17px}.t3 td:first-child{text-align:right;background:#EAF6F0;white-space:nowrap;font-size:14px}.t3 th:first-child{background:#095C44}.t3 tr.fr td{background:#F4FBF7}.t3 td.y{color:#16A34A}.t3 td.n{color:#DC2626}.t3 tfoot td{background:#EAF6F0;color:#095C44;font-size:14px}`;
+      const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-99999px;top:0;width:1600px;height:900px;border:0';
+      fr.srcdoc = `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap"><style>${css}</style></head><body>${wrap()}</body></html>`;
+      document.body.appendChild(fr); await new Promise(r => { fr.onload = r; }); await new Promise(r => setTimeout(r, 900));
+      const cv = await window.html2canvas(fr.contentDocument.body, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1600 }); fr.remove();
       window.__rpPng = cv.toDataURL('image/png'); const a = document.createElement('a'); a.href = window.__rpPng; a.download = 'wird-report.png'; document.body.appendChild(a); a.click(); a.remove(); toast('تم تجهيز الصورة');
     } catch (e) { toast('تعذّر تصدير الصورة'); }
   };
