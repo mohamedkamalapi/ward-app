@@ -1705,3 +1705,4 @@ function cpLink() { return `<a class="cp-lnk" href="#/compete"><span class="ic">
   const _vp5 = viewProgress2;
   viewProgress2 = async function () { await _vp5(); try { const l = [...document.querySelectorAll('section.v2-card')].pop(); if (l && !document.querySelector('.cp-lnk')) l.insertAdjacentHTML('afterend', cpLink()); } catch (e) { } };
 }
+(function () { const st = document.createElement('style'); st.textContent = `.rv td.no,.rv td[data-k=no]{background:transparent!important;color:#94A3B8!important}.rv td.na{background:#F6F8F7!important}`; document.head.appendChild(st); })();
