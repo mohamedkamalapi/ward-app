@@ -285,7 +285,7 @@ async function viewPending() {
   document.getElementById('cs').onclick = async () => { try { await rpc('claim_sheikh_role'); me = null; await loadMe(); toast('تم تفعيل صلاحية الشيخ'); go('/sheikh'); render(); } catch (e) { document.getElementById('e').textContent = errAr(e); } };
 }
 
-const THEMES = [['green', 'أخضر هادئ', 0], ['blue', 'أزرق هادئ', 62], ['lav', 'بنفسجي هادئ', 125], ['sand', 'رملي دافئ', -95]];
+const THEMES = [['green', 'أخضر هادئ', 0], ['blue', 'أزرق هادئ', 62], ['lav', 'بنفسجي هادئ', 125]];
 function applyTheme() { const t = THEMES.find(x => x[0] === localStorage.getItem('theme')) || THEMES[0]; document.documentElement.style.filter = t[2] ? `hue-rotate(${t[2]}deg) saturate(.92)` : ''; }
 applyTheme();
 const FONTS = [['noto', 'Noto Sans Arabic', 'نوتو سانس · واضح ومريح'], ['almarai', 'Almarai', 'المرعي · حديث وبسيط'], ['tajawal', 'Tajawal', 'تجوّل · خفيف ومرتب'], ['plex', 'IBM Plex Sans Arabic', 'آي بي إم · رسمي وواضح']];
