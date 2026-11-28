@@ -1770,3 +1770,49 @@ async function viewCompete() {
   draw(`${whiteBanner()}<section class="v2-card"><h1 class="v2-h1">المنافسة</h1><p class="v2-sub" style="margin-top:6px">ترتيب الأعضاء بعدد ما سجّلوه من أوراد في الشهر</p><select id="cpm" class="cp-sel">${starts.map((d, i) => `<option value="${i}" ${i === k ? 'selected' : ''}>${esc(hjTitle(d))}</option>`).join('')}</select></section>${podium}${rest ? `<section class="v2-card">${rest}</section>` : ''}${rows.length ? '' : '<section class="v2-card"><p class="v2-sub">لا توجد بيانات بعد.</p></section>'}${lb('ri-sun-foggy-line', 'الأكثر التزامًا بالفجر', 'fj', 'يوم')}${lb('ri-calendar-check-line', 'الأكثر حضورًا', 'dd', 'يوم')}${lb('ri-star-line', 'الأكثر عبادات', 'c', 'عبادة')}`);
   document.getElementById('cpm').onchange = e => { window.__cpm = +e.target.value; viewCompete(); };
 }
+/* ---- جدول التقارير v3 ---- */
+(function () { const st = document.createElement('style'); st.textContent = `.tc{display:grid;gap:10px;margin-bottom:12px}.tc select,.tc input{width:100%;box-sizing:border-box;height:46px;border:1.5px solid #D5DDE5;border-radius:12px;background:#fff;font:inherit;font-size:14.5px;padding:0 10px;color:#0F1E1B}.tc .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tc label{font-size:12.5px;color:#52626A;display:grid;gap:4px}.tc .bt{display:flex;gap:8px}.tc .bt button{flex:1;height:46px;border-radius:14px;border:1.5px solid #0B7A5A;background:#fff;color:#0B7A5A;font:inherit;font-size:14.5px;cursor:pointer}.tc .bt button.p{background:#0B7A5A;color:#fff}.tw3{max-height:68vh;overflow:auto;border:1.5px solid #CFE7DA;border-radius:16px;background:#fff}.t3{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13.5px;direction:rtl}.t3 th{position:sticky;top:0;z-index:2;background:#0B7A5A;color:#fff;font-weight:400;padding:10px 8px;white-space:nowrap;min-width:64px}.t3 th:first-child,.t3 td:first-child{position:sticky;right:0;z-index:3;background:#EAF6F0;color:#0F1E1B;min-width:84px;text-align:right;padding:8px 10px;white-space:nowrap;border-left:1.5px solid #CFE7DA}.t3 th:first-child{background:#095C44;color:#fff;z-index:4}.t3 td{text-align:center;padding:8px 6px;border-bottom:1px solid #EEF3F0;font-size:16px}.t3 tr.fr td{background:#F4FBF7}.t3 td.y{color:#16A34A}.t3 td.n{color:#DC2626}.t3 tfoot td{position:sticky;bottom:0;background:#EAF6F0;color:#095C44;font-size:13.5px;border-top:1.5px solid #CFE7DA}.t3 tfoot td:first-child{z-index:4}.t3 tfoot tr+tr td{bottom:36px}`; document.head.appendChild(st); })();
+function rpHtml(d) {
+  return `<table class="t3"><thead><tr><th>اليوم</th>${d.acts.map(a => `<th>${esc(a.title)}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r => `<tr class="${r.fr ? 'fr' : ''}"><td>${r.lab}</td>${r.c.map(x => `<td class="${x === 1 ? 'y' : x === 0 ? 'n' : ''}">${x === 1 ? '✓' : x === 0 ? '✗' : ''}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>المنجز</td>${d.tot.map(t => `<td class="num">${n2a(t[0])}</td>`).join('')}</tr><tr><td>المستحق</td>${d.tot.map(t => `<td class="num">${n2a(t[1])}</td>`).join('')}</tr></tfoot></table>`;
+}
+async function viewReportsTbl(st) {
+  const host = document.getElementById('tblhost'); if (!host) return;
+  st = st || window.__rp3 || {}; window.__rp3 = st; if (st.mi == null) st.mi = 0;
+  const starts = hjMonthStarts(6); let from, to;
+  if (st.from && st.to && st.from <= st.to) { from = st.from; to = st.to; } else { const s0 = starts[Math.min(st.mi, starts.length - 1)], nx = new Date(s0); nx.setDate(nx.getDate() + 29); while (hjDay(nx) > 1 || nx <= s0) nx.setDate(nx.getDate() + 1); from = ymd(s0); to = ymd(new Date(Math.min(nx.getTime() - 864e5, Date.now()))); }
+  const dates = []; for (let d = new Date(from + 'T12:00:00'); ymd(d) <= to && dates.length < 62; d.setDate(d.getDate() + 1)) dates.push(new Date(d));
+  let members = [], acts = [], sw = [];
+  try { [members, acts, sw] = await Promise.all([q('profiles', 'select=id,full_name,role,stage_id&status=eq.active&order=full_name'), q('wird_activities', 'select=id,title,type,day_rule,order_index&is_active=eq.true&order=order_index.asc'), q('stage_wird', 'select=stage_id,activity_id,enabled&limit=2000')]); } catch (e) { }
+  { const only = members.filter(m => m.role === 'member'); if (only.length) members = only; }
+  if (!members.length) { host.innerHTML = '<p class="v2-sub">لا يوجد أعضاء بعد.</p>'; return; }
+  if (!members.some(m => m.id === st.member)) st.member = members[0].id;
+  const m = members.find(x => x.id === st.member), swm = {}; sw.forEach(r => swm[r.stage_id + '|' + r.activity_id] = r.enabled);
+  const mine = acts.filter(a => !m.stage_id || !sw.length || swm[m.stage_id + '|' + a.id]);
+  let logs = [], parts = [];
+  try { [logs, parts] = await Promise.all([q('wird_logs', `select=activity_id,log_date,completed,counter_value&member_id=eq.${m.id}&log_date=gte.${from}&log_date=lte.${to}&limit=5000`), q('wird_part_logs', `select=activity_id,log_date&member_id=eq.${m.id}&completed=eq.true&log_date=gte.${from}&log_date=lte.${to}&limit=5000`)]); } catch (e) { }
+  const got = {}; logs.forEach(l => { if (l.completed) got[l.activity_id + l.log_date] = 1; }); parts.forEach(p => { got[p.activity_id + p.log_date] = 1; });
+  const todayS = ymd(new Date()), DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], tot = mine.map(() => [0, 0]);
+  const rows = dates.map(d => { const k = ymd(d), fr = d.getDay() === 5; return { fr, lab: `${n2a(d.getDate())}/${n2a(d.getMonth() + 1)} ${DN[d.getDay()]}`, c: mine.map((a, i) => { const ok = got[a.id + k]; if (a.day_rule === 'fri' && !fr) return null; if (a.day_rule === 'fast') { if (ok) { tot[i][0]++; tot[i][1]++; return 1; } return null; } if (k > todayS) return null; tot[i][1]++; if (ok) { tot[i][0]++; return 1; } return 0; }) }; });
+  const d = { acts: mine, rows, tot }; window.__rp3d = { d, name: m.full_name, from, to };
+  const fi = mine.findIndex(a => a.title === 'الفجر'), fjTxt = fi >= 0 ? `الفجر: ${n2a(tot[fi][0])} من ${n2a(tot[fi][1])} يومًا` : '';
+  host.innerHTML = `<div class="tc"><label>العضو<select id="r3m">${members.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${esc(x.full_name)}</option>`).join('')}</select></label><label>الشهر<select id="r3mi">${starts.map((s, i) => `<option value="${i}" ${!st.from && i === st.mi ? 'selected' : ''}>${esc(hjTitle(s))}</option>`).join('')}</select></label><div class="two"><label>من<input type="date" id="r3f" value="${from}"></label><label>إلى<input type="date" id="r3t" value="${to}"></label></div><div class="bt"><button class="p" id="r3pdf">تصدير PDF</button><button id="r3png">تصدير صورة</button></div></div><p class="v2-sub" style="margin:0 2px 8px">${esc(m.full_name)} · ${fjTxt}</p><div class="tw3">${rpHtml(d)}</div>`;
+  document.getElementById('r3m').onchange = e => { st.member = e.target.value; viewReportsTbl(st); };
+  document.getElementById('r3mi').onchange = e => { st.mi = +e.target.value; st.from = st.to = null; viewReportsTbl(st); };
+  const g = () => { const a = document.getElementById('r3f').value, b = document.getElementById('r3t').value; if (a && b && a <= b) { st.from = a; st.to = b; viewReportsTbl(st); } };
+  document.getElementById('r3f').onchange = g; document.getElementById('r3t').onchange = g;
+  const wrap = () => { const w = window.__rp3d; return `<div dir="rtl" style="background:#fff;padding:18px;width:max-content;font-family:inherit"><div style="display:flex;justify-content:space-between;gap:30px;align-items:center;margin-bottom:12px"><b style="font-size:20px;color:#095C44;font-weight:500">مُتَرَبِّي · متابعة الورد</b><span style="font-size:14px;color:#52626A">${esc(w.name)} · ${w.from} إلى ${w.to}</span></div>${rpHtml(w.d).replace('<table class="t3"', '<table class="t3 ex"')}</div>`; };
+  document.getElementById('r3png').onclick = async () => {
+    try {
+      toast('جارٍ تجهيز الصورة...');
+      if (!window.html2canvas) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-99999px;top:0'; box.innerHTML = wrap(); document.body.appendChild(box);
+      box.querySelectorAll('th,td').forEach(c => { c.style.position = 'static'; });
+      const cv = await window.html2canvas(box.firstElementChild, { scale: 2, backgroundColor: '#ffffff' }); box.remove();
+      window.__rpPng = cv.toDataURL('image/png'); const a = document.createElement('a'); a.href = window.__rpPng; a.download = 'wird-report.png'; document.body.appendChild(a); a.click(); a.remove(); toast('تم تجهيز الصورة');
+    } catch (e) { toast('تعذّر تصدير الصورة'); }
+  };
+  document.getElementById('r3pdf').onclick = () => {
+    const w = window.open('', '_blank'); if (!w) { toast('اسمح بالنوافذ المنبثقة للتصدير'); return; }
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الورد</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;margin:16px;color:#0F1E1B;font-weight:300}table{border-collapse:collapse;width:100%;font-size:12px}th{background:#0B7A5A;color:#fff;font-weight:400;padding:6px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #DCE9E2;text-align:center;padding:4px}td:first-child{text-align:right;background:#EAF6F0;-webkit-print-color-adjust:exact;print-color-adjust:exact}td.y{color:#16A34A}td.n{color:#DC2626}tr.fr td{background:#F4FBF7}tfoot td{background:#EAF6F0;color:#095C44}h2{color:#095C44;font-weight:500}@page{size:landscape;margin:10mm}</style></head><body><h2>مُتَرَبِّي · متابعة الورد</h2><p>${esc(window.__rp3d.name)} · ${window.__rp3d.from} إلى ${window.__rp3d.to}</p>${rpHtml(window.__rp3d.d)}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
+  };
+}
