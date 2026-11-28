@@ -1740,7 +1740,7 @@ function v2Nav(all) {
   };
   const ensure = () => {
     if (!S || !me) return;
-    if (route === '/') { const m = document.querySelector('.v2-main'); if (m && !document.getElementById('live')) { m.insertAdjacentHTML('afterbegin', '<div id="live" class="live"></div>'); cnt(); } }
+    window.__cnt = cnt; if (route === '/' && !isStaff()) { const m = document.querySelector('.v2-main'); if (m && !document.getElementById('live')) { m.insertAdjacentHTML('afterbegin', '<div id="live" class="live"></div>'); cnt(); } }
     if (!started) { started = true; beat(); setInterval(() => { if (!document.hidden) beat(); }, 60000); setInterval(() => { if (!document.hidden) { poll(); cnt(); } }, 20000); }
   };
   new MutationObserver(ensure).observe($app, { childList: true });
@@ -1819,3 +1819,18 @@ async function viewReportsTbl(st) {
   };
 }
 (function () { const st = document.createElement('style'); st.textContent = `.pd .c.f .m i,.cp-row.one .cp-no i{color:#E0A800!important}.pd .c.f .m{background:#fff!important}.cp-row.one .cp-no{background:#fff!important;border:1.5px solid #E0A800}`; document.head.appendChild(st); })();
+
+/* ---- staff home hero ---- */
+{
+  const _vs7 = viewSheikh;
+  viewSheikh = async function () {
+    await _vs7();
+    try {
+      if (!window.__home) return; const m = document.querySelector('.v2-main'); if (!m || m.querySelector('.v2-hero')) return;
+      const [ms, lg] = await Promise.all([q('profiles', 'select=id&role=eq.member&status=eq.active'), q('wird_logs', `select=member_id&log_date=eq.${today()}&completed=eq.true&limit=5000`)]);
+      const tot = ms.length, done = new Set(lg.map(x => x.member_id)).size, nm = (me.full_name || '').trim().split(/\s+/)[0] || '', d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
+      m.insertAdjacentHTML('afterbegin', `<section class="v2-hero" style="margin-bottom:14px"><span class="v2-chip"><i class="ri-shield-check-line"></i>${esc(ROLE_AR[me.role] || '')}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">متابعة اليوم: ${n2a(done)} من ${n2a(tot)} أعضاء سجّلوا ورد اليوم.</p><div class="v2-hero-row">${v2Ring(done, Math.max(tot, 1), '#fff', 'rgba(255,255,255,.22)', `<b class="num" style="font-size:22px">${n2a(done)}<span style="font-size:13px;opacity:.8">/${n2a(tot)}</span></b><small>سجّلوا اليوم</small>`)}<div id="live" class="live" style="background:rgba(255,255,255,.14);color:#fff;margin:0"></div></div><div class="v2-hfoot"><span>${hij}</span></div></section>`);
+      if (window.__cnt) window.__cnt();
+    } catch (e) { console.error(e); }
+  };
+}
