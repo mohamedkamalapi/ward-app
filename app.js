@@ -1339,7 +1339,7 @@ function shell(inner, opts = {}) {
 }
 function draw(inner) { $app.innerHTML = shell(inner); window.scrollTo(0, 0); bellOpen = false; }
 
-const CAT_COL={obligations:['#0B7A5A','#EAF6F0','#095C44'],quran:['#4F46E5','#EEF0FF','#3730A3'],dhikr:['#0891B2','#E0F7FA','#0E7490'],worship:['#BE123C','#FFE8EE','#9F1239']};
+const CAT_COL={obligations:['#0B7A5A','#EAF6F0','#095C44'],quran:['#059669','#E7F8EF','#047857'],dhikr:['#0891B2','#E0F7FA','#0E7490'],worship:['#BE123C','#FFE8EE','#9F1239']};
 function v2Ring(done, total, color, track, num) {
   const R = 44, C = 2 * Math.PI * R, P = total ? done / total : 0;
   return `<div class="v2-ring" role="img" aria-label="${n2a(done)} من ${n2a(total)}"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="${R}" fill="none" stroke="${track}" stroke-width="9"/><circle cx="52" cy="52" r="${R}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - P)).toFixed(1)}"/></svg><div class="c">${num}</div></div>`;
@@ -1435,7 +1435,7 @@ function hubGrid() {
 .ra2 .feat{border:1.5px solid #E6ECF2;border-radius:18px;background:#fff;padding:14px;font-size:15px;gap:14px}
 .ra2 .feat b{font-size:16px}.ra2 .feat .small{font-size:13px;opacity:1;color:#52626A;line-height:1.6}
 .ra2 .feat i{width:48px;height:48px;border-radius:14px;font-size:21px;background:#EAF6F0;color:#0B7A5A}
-.ra2 .feat.i2 i{background:#EEF0FF;color:#4F46E5}.ra2 .feat.i3 i{background:#E0F7FA;color:#0E7490}.ra2 .feat.i4 i{background:#FFE8EE;color:#BE123C}
+.ra2 .feat.i2 i{background:#E7F8EF;color:#047857}.ra2 .feat.i3 i{background:#E0F7FA;color:#0E7490}.ra2 .feat.i4 i{background:#FFE8EE;color:#BE123C}
 .ra2 .verse{background:#EAF6F0;border:1.5px solid #B7E1CE;border-radius:18px;padding:16px;text-align:center;font-size:16px;font-weight:500;color:#095C44;margin-bottom:14px;line-height:1.8}
 `; document.head.appendChild(st);
 })();
