@@ -21,7 +21,7 @@ function toast(m) { const t = document.getElementById('toast'); t.textContent = 
 /* ---------- auth + api ---------- */
 let S = null; try { S = JSON.parse(localStorage.getItem('ward_s') || 'null'); } catch (e) { }
 let me = null; // profile
-function saveS(s) { S = s; if (s) localStorage.setItem('ward_s', JSON.stringify(s)); else localStorage.removeItem('ward_s'); }
+function saveS(s) { S = s; if (s) localStorage.setItem('ward_s', JSON.stringify(s)); else { localStorage.removeItem('ward_s'); localStorage.removeItem('ward_me'); } }
 function setSession(j) { saveS({ at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, uid: j.user && j.user.id || (S && S.uid), email: j.user && j.user.email || (S && S.email) }); }
 async function refresh() {
   if (!S || !S.rt) return false;
@@ -125,8 +125,13 @@ async function loadMe() {
   if (!S) { me = null; return; }
   if (!S.uid) { try { const u = await api('/auth/v1/user'); S.uid = u.id; S.email = u.email; saveS(S); } catch (e) { saveS(null); me = null; return; } }
   try {
-    const r = await q('profiles', 'select=*&id=eq.' + S.uid);
+    let r, fromCache = false;
+    try { const c = JSON.parse(localStorage.getItem('ward_me') || 'null'); if (c && c.id === S.uid && c.status === 'active') { r = [c]; fromCache = true; } } catch (e) { }
+    const fresh = q('profiles', 'select=*&id=eq.' + S.uid);
+    if (fromCache) fresh.then(x => { if (x[0]) { try { localStorage.setItem('ward_me', JSON.stringify(x[0])); } catch (e) { } const o = me; if (o && x[0].id === o.id) { const keep = { role: o.role, real_role: o.real_role, group_name: o.group_name, sheikh_name: o.sheikh_name }; Object.keys(o).forEach(k => delete o[k]); Object.assign(o, x[0]); Object.keys(keep).forEach(k => { if (keep[k] !== undefined) o[k] = keep[k]; }); if (!keep.real_role && (x[0].role !== keep.role)) o.role = x[0].role; } } }).catch(() => { });
+    else r = await fresh;
     me = r[0] || null;
+    if (me && !fromCache) { try { localStorage.setItem('ward_me', JSON.stringify(me)); } catch (e) { } }
     if (me && (me.role === 'sheikh' || me.role === 'super_admin')) { me.real_role = me.role; const pv = localStorage.getItem('prev_role'); if (pv === 'sheikh' || pv === 'supervisor' || pv === 'member') me.role = pv; }
     if (me) rpc('touch_last_active').catch(() => { });
   } catch (e) { if (e.status === 401) { saveS(null); } me = null; }
@@ -301,7 +306,7 @@ function _applyThemeOld() { const t = THEMES.find(x => x[0] === localStorage.get
 applyTheme();
 const FONTS = [['noto', 'Noto Sans Arabic', 'نوتو سانس · واضح ومريح'], ['almarai', 'Almarai', 'المرعي · حديث وبسيط'], ['tajawal', 'Tajawal', 'تجوّل · خفيف ومرتب'], ['plex', 'IBM Plex Sans Arabic', 'آي بي إم · رسمي وواضح']];
 function fontStack(k) { const f = FONTS.find(x => x[0] === k) || FONTS[0]; return `"${f[1]}", "Noto Sans Arabic", system-ui, sans-serif`; }
-function applyFont() { const k = localStorage.getItem('font2') || 'plex'; const st = fontStack(k); const r = document.documentElement.style; r.setProperty('--font-body', st); r.setProperty('--font-heading', st); r.setProperty('--font-label', st); }
+function applyFont() { const k = localStorage.getItem('font2') || 'plex'; if (k !== 'plex' && !document.getElementById('xfonts')) { const l = document.createElement('link'); l.id = 'xfonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Almarai:wght@400;700;800&display=swap'; document.head.appendChild(l); } const st = fontStack(k); const r = document.documentElement.style; r.setProperty('--font-body', st); r.setProperty('--font-heading', st); r.setProperty('--font-label', st); }
 applyFont();
 const SIZES = [['s', 'صغير', .92, .96], ['m', 'متوسط', 1, 1], ['l', 'كبير', 1.15, 1.12]];
 function applySize() { const k = localStorage.getItem('fsize2') || 'm'; const z = SIZES.find(x => x[0] === k) || SIZES[0]; const f = window.innerWidth >= 1024 ? z[2] : z[3]; const r = document.documentElement; r.style.zoom = f === 1 ? '' : f; r.style.setProperty('--z', f); }
@@ -413,8 +418,9 @@ input,select,textarea{font-size:14px}
 /* ---------- data shared ---------- */
 async function loadActivities() { return await q('wird_activities', 'select=*&is_active=eq.true&order=order_index.asc,created_at.asc'); }
 async function loadMyActs() {
+  const _swP = me.stage_id ? q('stage_wird', 'select=*&stage_id=eq.' + me.stage_id + '&limit=500') : null; if (_swP) _swP.catch(() => { });
   const acts0 = await loadActivities(); window.__friHas = acts0.some(a => a.day_rule === 'fri'); const FM = !!window.__fri, fl = l => l.filter(a => FM ? a.day_rule === 'fri' : a.day_rule !== 'fri'); if (!me.stage_id) return fl(acts0);
-  const sw = await q('stage_wird', 'select=*&stage_id=eq.' + me.stage_id + '&limit=500'); if (!sw.length) return fl(acts0);
+  const sw = await _swP; if (!sw.length) return fl(acts0);
   const m = {}; sw.forEach(r => m[r.activity_id] = r); const now = new Date(), w = now.getDay(), hd = hjDay(now), out = [];
   acts0.forEach(a => {
     const r = m[a.id]; if (!r || !r.enabled) return; const rl = a.day_rule || 'daily', c = Object.assign({}, a);
@@ -1830,13 +1836,19 @@ async function myRoster() { try { const r = (await q('roster_members', 'select=g
 {
   const _vs7 = viewSheikh;
   viewSheikh = async function () {
+    const _pre = (window.__home && me) ? (() => { const cur = me; return Promise.all([
+      q('profiles', 'select=id&role=eq.member&status=eq.active'),
+      q('wird_logs', `select=member_id&log_date=eq.${today()}&completed=eq.true&limit=5000`),
+      (async () => { try { if (cur.stage_id) return ((await q('stages', 'select=name&id=eq.' + cur.stage_id))[0] || {}).name || ''; } catch (e) { } return ''; })(),
+      myRoster(),
+      (async () => { if (cur.role === 'super_admin') { try { const [ma, md] = await Promise.all([loadMyActs(), loadDay(cur.id, today())]); const sts = ma.map(a => actState(a, md)); return { done: sts.filter(x => x.done).length, total: ma.length }; } catch (e) { } } return null; })()
+    ]); })() : null; if (_pre) _pre.catch(() => { });
     await _vs7();
     try {
       if (!window.__home) return; const m = document.querySelector('.v2-main'); if (!m || m.querySelector('.v2-hero')) return;
-      const [ms, lg] = await Promise.all([q('profiles', 'select=id&role=eq.member&status=eq.active'), q('wird_logs', `select=member_id&log_date=eq.${today()}&completed=eq.true&limit=5000`)]);
-      let stN = ''; try { if (me.stage_id) stN = ((await q('stages', 'select=name&id=eq.' + me.stage_id))[0] || {}).name || ''; } catch (e) { }
-      const rg = await myRoster(); const big = t => '<span style="font-size:16px;font-weight:600">' + esc(t) + '</span>'; const yl = t => '<span style="color:#FACC15;font-weight:600">' + esc(t) + '</span>'; const chipT = ((me.role === 'super_admin' && stN) ? [big(stN)] : [esc(ROLE_AR[me.role] || ''), stN && big(stN)]).concat([rg && rg.name && yl(rg.name), rg && rg.leader && yl('قائد المجموعة')]).filter(Boolean).join(' · ');
-      let own = null; if (me.role === 'super_admin') { try { const [ma, md] = await Promise.all([loadMyActs(), loadDay(me.id, today())]); const sts = ma.map(a => actState(a, md)); own = { done: sts.filter(x => x.done).length, total: ma.length }; } catch (e) { } }
+      const [ms, lg, stN, rg, own] = await _pre;
+       const big = t => '<span style="font-size:16px;font-weight:600">' + esc(t) + '</span>'; const yl = t => '<span style="color:#FACC15;font-weight:600">' + esc(t) + '</span>'; const chipT = ((me.role === 'super_admin' && stN) ? [big(stN)] : [esc(ROLE_AR[me.role] || ''), stN && big(stN)]).concat([rg && rg.name && yl(rg.name), rg && rg.leader && yl('قائد المجموعة')]).filter(Boolean).join(' · ');
+      
       const tot0 = ms.length, done0 = new Set(lg.map(x => x.member_id).filter(i => ms.some(m => m.id === i))).size, tot = own ? own.total : tot0, done = own ? own.done : done0, nm = (me.full_name || '').trim().split(/\s+/)[0] || '', d = new Date(), hij = fH.format(d).replace(/\u200f?\s?هـ?$/, '') + ' هـ';
       m.insertAdjacentHTML('afterbegin', `<section class="v2-hero" style="margin-bottom:14px"><span class="v2-chip"><i class="ri-shield-check-line"></i>${chipT}</span><h1>السلام عليكم، ${esc(nm)}</h1><p style="font-size:14px;line-height:1.7">${own ? 'وردك اليوم: ' + n2a(done) + ' من ' + n2a(tot) + (tot0 ? ' · ' + n2a(done0) + ' من ' + n2a(tot0) + ' أعضاء سجّلوا' : '') : 'متابعة اليوم: ' + n2a(done) + ' من ' + n2a(tot) + ' أعضاء سجّلوا ورد اليوم.'}</p><div class="v2-hero-row">${v2Ring(done, Math.max(tot, 1), '#fff', 'rgba(255,255,255,.22)', `<b class="num" style="font-size:22px">${n2a(done)}<span style="font-size:13px;opacity:.8">/${n2a(tot)}</span></b><small>${own ? 'وردي اليوم' : 'سجّلوا اليوم'}</small>`)}<div id="live" class="live" style="background:rgba(255,255,255,.14);color:#fff;margin:0"></div></div><div class="v2-hfoot"><span>${hij}</span></div></section>`);
       if (window.__cnt) window.__cnt();
@@ -1858,3 +1870,5 @@ async function myRoster() { try { const r = (await q('roster_members', 'select=g
   window.__apiClear = () => _c.clear();
   const st = document.createElement('style'); st.textContent = '.navbusy body::before{content:"";position:fixed;top:0;left:0;height:3px;width:40%;background:#0B7A5A;z-index:99999;animation:nbar 1s ease-in-out infinite}@keyframes nbar{0%{left:-40%}100%{left:100%}}.navbusy #app{opacity:.55;transition:opacity .15s}'; document.head.appendChild(st);
 }
+
+;(function(){ try { if (S && S.uid) { q('wird_activities', 'select=*&is_active=eq.true&order=order_index.asc,created_at.asc').catch(() => { }); q('stages', 'select=id,name,order_index&order=order_index.asc').catch(() => { }); } } catch (e) { } })();
