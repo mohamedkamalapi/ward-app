@@ -1876,19 +1876,19 @@ async function myRoster() { try { const r = (await q('roster_members', 'select=g
 /* ===== iOS look pass (v75): iPhone-style grouped background, borderless cards, frosted bars ===== */
 (function () {
   const st = document.createElement('style'); st.id = 'ioscss'; st.textContent = `
-html,body{background:#F2F2F7!important}
+html,body{background:#fff!important}
 body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .v2{background:transparent}
-.ra,.ra.ra2{background:#F2F2F7}
-.v2-top{background:rgba(247,247,250,.82);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid rgba(60,60,67,.16)}
+.ra,.ra.ra2{background:#fff}
+.v2-top{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid rgba(60,60,67,.16)}
 .v2-ib{border:0;background:rgba(118,118,128,.1);color:#0F1E1B}
 .v2-ib:active{opacity:.55}
-.v2-card,.v2-s2c,.v2-stat,.v2-q,.v2-hub a,.cp-lnk,.pd .c,.ra .card,.ra form.card,.ra2 .card,.ra2 form.card{border:0;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.05)}
-.v2-act:not(.done),.sp .tile,.sp .panel,.sp .cd{border:0;background:#fff;box-shadow:0 .5px 1.5px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.05)}
-.v2-act.done{box-shadow:0 .5px 1.5px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.05)}
+.v2-card,.v2-s2c,.v2-stat,.v2-q,.v2-hub a,.cp-lnk,.pd .c,.ra .card,.ra form.card,.ra2 .card,.ra2 form.card{border:0;background:#fff;border:.5px solid rgba(60,60,67,.09);box-shadow:0 1px 3px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.06)}
+.v2-act:not(.done),.sp .tile,.sp .panel,.sp .cd{border:0;background:#fff;border:.5px solid rgba(60,60,67,.09);box-shadow:0 1px 3px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.06)}
+.v2-act.done{box-shadow:0 1px 3px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.06)}
 .v2-note{border:0;box-shadow:0 .5px 1.5px rgba(0,0,0,.05)}
 .fri-b{border:0;box-shadow:0 8px 24px rgba(11,122,90,.16)}
-.v2-bn{background:rgba(250,250,252,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-top:.5px solid rgba(60,60,67,.16);padding:5px 6px calc(6px + env(safe-area-inset-bottom))}
+.v2-bn{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-top:.5px solid rgba(60,60,67,.16);padding:5px 6px calc(6px + env(safe-area-inset-bottom))}
 .v2-bn a{color:#8E8E93;font-size:10.5px;font-weight:500;gap:3px;transition:opacity .15s ease}
 .v2-bn a:active{opacity:.55}
 .v2-bn a i{font-size:23px;width:auto;height:26px;border-radius:0;background:transparent}
