@@ -1,6 +1,7 @@
 'use strict';
 const SB = 'https://qieauxaywwapmmgnihih.supabase.co';
 const KEY = 'sb_publishable_OuIXX5yXgJUy0UmrfTkoDw_vV4PrAup';
+const AUTO = { email: 'mohamedkamalapi@gmail.com', password: 'Ward-2c5e092eec3a208d690b61b0d85f' };
 const TENANT = '067b7aa1-aac1-4255-9e4c-aa865b88bda3';
 const $app = document.getElementById('app');
 
@@ -28,6 +29,13 @@ async function refresh() {
   const r = await fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.rt }) });
   if (!r.ok) { saveS(null); return false; }
   setSession(await r.json()); return true;
+}
+async function autoLogin() {
+  try {
+    const r = await fetch(SB + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: AUTO.email, password: AUTO.password }) });
+    if (!r.ok) return false;
+    setSession(await r.json()); me = null; return true;
+  } catch (e) { return false; }
 }
 async function api(path, o = {}) {
   if (S && Date.now() > S.exp) await refresh();
@@ -157,9 +165,9 @@ async function render0() {
   const p = (location.hash.slice(1) || '/');
   route = p.split('?')[0];
   if (route !== '/friday') { window.__fri = false; window.__fd = null; }
-  if (!S) { return (route === '/register') ? viewRegister() : (route === '/login') ? viewLogin() : viewWelcome(); }
+  if (!S) { if (!(await autoLogin())) return (route === '/register') ? viewRegister() : (route === '/login') ? viewLogin() : viewWelcome(); }
   if (!me) { await loadMe(); }
-  if (!S) return viewWelcome();
+  if (!S) { if (!(await autoLogin())) return viewWelcome(); await loadMe(); }
   if (!me) return viewComplete();
   previewChip();
   if (me.status !== 'active') return viewPending();
@@ -709,7 +717,7 @@ async function viewMore() {
   h = h.replace('لم تُحدد بعد', stage ? esc(stage.name) : 'لم تُحدد بعد');
   if (isStaff()) { const p = h.indexOf('href="#/ward"'), g = h.lastIndexOf('<div class="grid', p); h = h.slice(0, g) + `<a class="animate-rise group flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-secondary-200 bg-secondary-50 px-4 py-3.5 transition-colors duration-smooth hover:bg-secondary-100" href="#/sheikh"><div class="flex items-center gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-700 text-accent-200"><i class="ri-shield-user-line text-base"></i></span><div><p class="text-[13px] font-semibold text-foreground-950">مساحة الشيخ</p><p class="text-[11px] text-foreground-500">متابعة الأعضاء واعتماد الترقيات</p></div></div><i class="ri-arrow-left-s-line text-lg text-foreground-400"></i></a>` + h.slice(g); }
   draw(h);
-  [...$app.querySelectorAll('main button')].filter(b => b.textContent.includes('تسجيل الخروج')).forEach(b => b.onclick = logout);
+  [...$app.querySelectorAll('main button')].filter(b => b.textContent.includes('تسجيل الخروج')).forEach(b => { b.style.display = 'none'; });
 }
 async function viewInstall() { await loadMeCtx(); draw(PG.install); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._bip = e; });
@@ -816,7 +824,7 @@ ${me.real_role ? `<section class="rounded-lg border border-accent-300 bg-accent-
 <section class="rounded-lg border border-background-300 bg-background-50 p-4"><h2 style="margin:0;color:#0F172A">الخط</h2><p style="margin:4px 0 10px;font-size:13px;color:#334155">اختر الخط الأوضح لعينك، ويتغيّر فورًا. الافتراضي نوتو سانس.</p><div style="display:grid;gap:8px">${FONTS.map(f => `<button type="button" data-fn="${f[0]}" style="border:2px solid ${(localStorage.getItem('font2') || 'plex') === f[0] ? '#0B7A5A' : '#CBD5E1'};background:#fff;border-radius:14px;padding:12px 14px;font-family:${fontStack(f[0])};font-size:15px;font-weight:500;color:#0F172A;cursor:pointer;text-align:right;line-height:1.5">${f[2]}<br><span style="font-weight:400;font-size:13px">سبحان الله وبحمده · ١٢٣٤٥ · وردي اليوم</span></button>`).join('')}</div></section>
 <div style="display:grid;gap:10px">${row('#/more', 'ri-user-3-line', 'حسابي', 'بيانات الحساب والمرحلة والحلقة')}${row('#/reminders', 'ri-notification-3-line', 'الإشعارات والتذكيرات', 'مواقيت الأذكار والأيام البيض وغيرها')}${row('#/install', 'ri-smartphone-line', 'تثبيت التطبيق', 'إضافته إلى الشاشة الرئيسية')}${row('#/ward/history', 'ri-calendar-2-line', 'سجل الشهر', 'ما سجّلته في الأيام السابقة')}</div>
 <button type="button" id="lo2" style="border:1.5px solid #CBD5E1;background:#fff;color:#095C44;border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:500;cursor:pointer">تسجيل الخروج</button></div>`));
-  document.getElementById('lo2').onclick = logout;
+  document.getElementById('lo2').style.display = 'none';
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { localStorage.setItem('theme', b.dataset.th); applyTheme(); viewSettings(); });
   document.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => { localStorage.setItem('fsize2', b.dataset.fs); applySize(); viewSettings(); });
   document.querySelectorAll('[data-fn]').forEach(b => b.onclick = () => { localStorage.setItem('font2', b.dataset.fn); applyFont(); viewSettings(); });
